@@ -203,11 +203,13 @@ version.
 **This image format is not supported by KOReader.** Raw AVIF pages cannot be
 decoded by KOReader. Suwayomi normally converts pages to JPEG/WebP; if a source
 still sends AVIF, install the server's image conversion/serve conversions
-setting or use a JPEG source. Atsumaru covers are AVIF and show placeholders
-until the server's cover proxy is running: re-run `deploy/suwayomi-bootstrap.sh`
-on the server (see [Suwayomi setup §3c](plans/suwayomi-setup.md)) so thumbnail
-requests return `image/jpeg`; chapter pages from Atsumaru already work because
-Suwayomi's page converter handles them.
+setting or use a JPEG source. Atsumaru covers are AVIF; the server's cover
+proxy (installed by re-running `deploy/suwayomi-bootstrap.sh`, see
+[Suwayomi setup §3c](plans/suwayomi-setup.md)) converts thumbnail requests to
+`image/jpeg`. If covers still show placeholders after the proxy is deployed,
+restart KOReader (failed AVIF cover attempts cool down for 30 minutes) or use
+**Clear cover cache** in Manga settings. Chapter pages from Atsumaru already
+work because Suwayomi's page converter handles them.
 
 **A download stays at "Starting…" or is marked interrupted.** Check that the
 device has free space and that the server is reachable. Tap the row to retry.
