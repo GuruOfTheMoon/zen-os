@@ -694,17 +694,35 @@ local function file_chooser_cover_state()
     local chooser = FileManager.instance and FileManager.instance.file_chooser
     if not chooser then return nil end
     local BookInfoManager = require("bookinfomanager")
+    local visible_widgets = {}
+    collect_visible_item_widgets(chooser.item_group or chooser, visible_widgets, {}, 0)
+    local visible_paths = {}
+    for _i, widget in ipairs(visible_widgets) do
+        visible_paths[widget.path] = true
+    end
     local files = 0
     local fetched = 0
+    local visible = 0
+    local visible_fetched = 0
     for _i, item in ipairs(chooser.item_table or {}) do
         local path = item.path or item.file
         if path and (item.is_file or item.file) then
             files = files + 1
+            local is_visible = visible_paths[path] == true
+            if is_visible then visible = visible + 1 end
             local info = BookInfoManager:getBookInfo(path, false)
-            if info and info.cover_fetched then fetched = fetched + 1 end
+            if info and info.cover_fetched then
+                fetched = fetched + 1
+                if is_visible then visible_fetched = visible_fetched + 1 end
+            end
         end
     end
-    return { files = files, fetched = fetched }
+    return {
+        files = files,
+        fetched = fetched,
+        visible = visible,
+        visible_fetched = visible_fetched,
+    }
 end
 
 local function open_book(path)

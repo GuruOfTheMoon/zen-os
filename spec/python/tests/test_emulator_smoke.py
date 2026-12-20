@@ -545,6 +545,7 @@ def test_action_selection_saves_immediately_and_x_closes_settings_stack() -> Non
 
 def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
     runtime = Path(os.environ["KOREADER_DIR"])
+    width, height = (1200, 1600) if platform.system() == "Darwin" else (800, 600)
     with tempfile.TemporaryDirectory(prefix="zen-ui-emulator-") as temporary:
         root = Path(temporary)
         ko_home = root / "home"
@@ -589,6 +590,7 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
   navbar = { default_tab = "books" },
 }
 """,
+            screen_size=(width, height),
         )
         try:
             wait_for_socket(socket_path)
@@ -633,7 +635,7 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
             assert settings.get("title_font_size") == settings["row_style"]["font_size"]
             assert settings.get("title_bold") is True
             assert settings.get("labels") == [
-                "Home", "Library", "Reader", "Interface", "General", "Extras", "KOReader", "About",
+                "Home", "Library", "Manga", "Reader", "Interface", "General", "Extras", "KOReader", "About",
             ]
             assert driver.command("settings_page_select", label="Interface")["ok"] is True
             interface_labels = driver.command("settings_page_state")["settings"]["labels"]
@@ -886,11 +888,11 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
             cover_state: dict[str, object] = {}
             while time.monotonic() < deadline:
                 cover_state = driver.command("file_chooser_cover_state").get("covers", {})
-                if int(cover_state.get("files", 0)) > 0 \
-                        and cover_state.get("fetched") == cover_state.get("files"):
+                if int(cover_state.get("visible", 0)) > 0 \
+                        and cover_state.get("visible_fetched") == cover_state.get("visible"):
                     break
                 time.sleep(0.25)
-            assert cover_state.get("fetched") == cover_state.get("files")
+            assert cover_state.get("visible_fetched") == cover_state.get("visible")
 
             deadline = time.monotonic() + 30
             cache_comparison: dict[str, object] = {}
