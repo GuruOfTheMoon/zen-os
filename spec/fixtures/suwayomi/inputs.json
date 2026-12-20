@@ -1,0 +1,323 @@
+{
+ "SortSelectionInput": {
+  "kind": "INPUT_OBJECT",
+  "inputFields": [
+   {
+    "name": "ascending",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Boolean"
+     }
+    }
+   },
+   {
+    "name": "index",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int"
+     }
+    }
+   }
+  ]
+ },
+ "AddExtensionStoreInput": {
+  "kind": "INPUT_OBJECT",
+  "inputFields": [
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "indexUrl",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "String"
+     }
+    }
+   }
+  ]
+ },
+ "InstallExternalExtensionInput": {
+  "kind": "INPUT_OBJECT",
+  "inputFields": [
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "extensionFile",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Upload"
+     }
+    }
+   }
+  ]
+ },
+ "FetchSourceMangaInput": {
+  "kind": "INPUT_OBJECT",
+  "inputFields": [
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "filters",
+    "type": {
+     "kind": "LIST",
+     "name": null,
+     "ofType": {
+      "kind": "NON_NULL",
+      "name": null
+     }
+    }
+   },
+   {
+    "name": "page",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int"
+     }
+    }
+   },
+   {
+    "name": "query",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "source",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "LongString"
+     }
+    }
+   },
+   {
+    "name": "type",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "ENUM",
+      "name": "FetchSourceMangaType"
+     }
+    }
+   }
+  ]
+ },
+ "FetchChaptersInput": {
+  "kind": "INPUT_OBJECT",
+  "inputFields": [
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "mangaId",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int"
+     }
+    }
+   }
+  ]
+ },
+ "FetchChapterPagesInput": {
+  "kind": "INPUT_OBJECT",
+  "inputFields": [
+   {
+    "name": "chapterId",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int"
+     }
+    }
+   },
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "format",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   }
+  ]
+ },
+ "FetchMangaInput": {
+  "kind": "INPUT_OBJECT",
+  "inputFields": [
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "id",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int"
+     }
+    }
+   }
+  ]
+ },
+ "UpdateChapterInput": {
+  "kind": "INPUT_OBJECT",
+  "inputFields": [
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "id",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int"
+     }
+    }
+   },
+   {
+    "name": "patch",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "INPUT_OBJECT",
+      "name": "UpdateChapterPatchInput"
+     }
+    }
+   }
+  ]
+ },
+ "UpdateChapterPatchInput": {
+  "kind": "INPUT_OBJECT",
+  "inputFields": [
+   {
+    "name": "isBookmarked",
+    "type": {
+     "kind": "SCALAR",
+     "name": "Boolean",
+     "ofType": null
+    }
+   },
+   {
+    "name": "isRead",
+    "type": {
+     "kind": "SCALAR",
+     "name": "Boolean",
+     "ofType": null
+    }
+   },
+   {
+    "name": "lastPageRead",
+    "type": {
+     "kind": "SCALAR",
+     "name": "Int",
+     "ofType": null
+    }
+   }
+  ]
+ },
+ "FetchExtensionsInput": {
+  "kind": "INPUT_OBJECT",
+  "inputFields": [
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   }
+  ]
+ },
+ "RemoveExtensionStoreInput": {
+  "kind": "INPUT_OBJECT",
+  "inputFields": [
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "indexUrl",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "String"
+     }
+    }
+   }
+  ]
+ }
+}

@@ -17,3 +17,6 @@ spec/.venv/
 .env
 .pytest*
 .website-screenshot-books.json
+.secrets/
+__pycache__/
+*.pyc

@@ -1,0 +1,316 @@
+# ZenOS Manga Tab — Implementation Plan
+
+**Status:** Approved — M0 complete (server live-validated), M1 next
+**Target:** Kindle Basic (11th gen, 2024) — 6", 1072×1448 e-ink, touch-only
+**Backend:** self-hosted Suwayomi-Server, reached over the LAN
+**Deliverable:** a new **Manga** navbar tab that opens an online manga browser with browse → search → detail → read → favorite → (later) download, modelled on Usagi
+
+---
+
+## 1. TL;DR
+
+- Add **`modules/manga/`**: a full-screen browser (source picker → browse grid → series detail → chapter list → reader) plus a local favorites library.
+- Talk to a **self-hosted Suwayomi-Server** over its GraphQL API (`POST /api/graphql`) and its page-image endpoints. Suwayomi runs real Mihon/Tachiyomi (Keiyoushi) extensions server-side, so the source set — including the sources in the screenshots (Atsumaru, MangaFire) — matches Usagi without us reimplementing extension hosting.
+- **Replace the Continue tab with Manga** in the navbar defaults, migrating only untouched default layouts.
+- **Local SQLite** favorites/progress; read state is pushed back to Suwayomi (`updateChapter`) so the web UI stays in sync.
+- Reader: **paged RTL** first, **long-strip** second.
+- Offline: download pages → **CBZ into the manga library folder**, so KOReader's library, progress, and stats pick them up (milestone 6).
+
+## 2. Locked decisions (from the interview)
+
+| Topic | Decision |
+|---|---|
+| Content backend | Self-hosted proxy/server; **Suwayomi-Server** recommended below |
+| v1 scope | Browse, search, series detail, online reading, local favorites |
+| Reader modes | Paged RTL + long-strip vertical |
+| Library | Local SQLite favorites + reading status; push read state to server |
+| Tab placement | **Manga replaces Continue** in the navbar defaults |
+| Entry screen | **Source picker list first** |
+| Browse filters | Full dynamic per-source filter chips + sort + search |
+| Offline | CBZ in the manga library (later milestone) |
+| Languages | English first, German second (i18n through the repo's `.po` flow) |
+| Devices | Kindle Basic 11 (2024) first; resolution-agnostic layout |
+| Verification | No live server yet → recorded fixtures + mock server |
+
+## 3. Which server? — recommendation
+
+**Suwayomi-Server.** It is the only option that gives feature parity with Usagi's source model:
+
+| Option | Sources | Fits this project? |
+|---|---|---|
+| **Suwayomi-Server** | Mihon/Tachiyomi (Keiyoushi) extensions, incl. Atsumaru, MangaFire, Comick | **Yes** — GraphQL browse/search/filters/chapters/pages, server-side downloads, auth modes, OPDS |
+| Komga / Kavita | Only files you already own | No — no online sources |
+| Kaizoku | Suwayomi-like, Kobo-focused, smaller API | Possible, but Suwayomi is the better-supported base |
+| Custom proxy | Whatever we build | No reason to reimplement extension hosting |
+
+Setup for you (server side, one-time):
+
+1. Run Suwayomi (Docker image `ghcr.io/suwayomi/suwayomi-server:stable`, or the JVM jar — needs Java 21). Put it on an always-on box on your LAN.
+2. Open its web UI, install the **Keiyoushi** extension repo, then install the sources you want (Atsumaru, MangaFire, …).
+3. In `server.conf`, set `server.authMode` to `none` or `basic_auth` for v1 (`simple_login`/JWT is deferred). Keep it LAN-only, or reach it over Tailscale.
+4. Send me `base_url` once it's up; until then I build against fixtures.
+
+> ZenOS never bundles, hosts, or vouches for sources; extensions are third-party and installed on *your* server.
+
+## 4. Scope
+
+### In scope (v1 = milestones M0–M5)
+Source picker, populate/latest browse grid, per-source filters + sort, search, series detail, chapter list, favorites library, paged RTL reader, long-strip reader, progress + read-state sync, EN/DE UI strings, settings section, tests.
+
+### Later (M6–M7)
+CBZ downloads + offline reading, download queue, per-source preference (e.g. language), source update feeds, NSFW gating, optional library mirror, extension management.
+
+### Non-goals (explicitly not built)
+Hosting extensions on the Kindle, accounts/trackers (MAL/AniList), Suwayomi's own library UI, comments, notifications.
+
+## 5. Architecture
+
+```
+navbar "manga" tab ──► modules/manga/init.lua ──► UI screens
+                                                   │
+                     ┌─────────────────────────────┼──────────────────────────┐
+                     ▼                             ▼                          ▼
+              api/client.lua                store/*.lua                 cache/*.lua
+           (GraphQL over HTTPS,         (manga.sqlite3 via           (covers, page temp,
+            auth headers, retries)       common/db_connection)        CBZ writer)
+                     │                             │                          │
+                     └──────────► Suwayomi-Server ─┴──► library folder (M6) ◄──┘
+```
+
+Reuse (already in the tree, verified):
+- [`modules/filebrowser/metadata/http.lua`](../../modules/filebrowser/metadata/http.lua) — TLS + CA bundle, timeouts, byte caps, header support → base for the transport.
+- `rapidjson` for JSON, `socket.http`/`ssl.https` for transport, `lua-ljsqlite3` for storage.
+- [`common/ui/`](../../common/ui) widgets (`zen_tab_bar`, `pill`, `zen_dialog`, `zen_menu_picker`, refresh helpers) and [`common/cover_render_cache.lua`](../../common/cover_render_cache.lua).
+- [`modules/filebrowser/patches/standalone_page.lua`](../../modules/filebrowser/patches/standalone_page.lua) for a full-screen page that behaves with gestures/back.
+- `common/credential_file.lua` for the server password (file mode 0600).
+
+### New module layout
+
+```
+modules/manga/
+  init.lua                  entry point: open(), isConfigured(), openSettings()
+  api/client.lua            transport, auth, error mapping (offline/unauthorized/server/malformed)
+  api/queries.lua           GraphQL documents + variable builders
+  api/models.lua            response normalization (numbers, genres, thumbnails)
+  store/db.lua              schema + migrations for manga.sqlite3
+  store/library.lua         favorites CRUD, counters
+  store/progress.lua        page progress, read state, push queue
+  store/sources.lua         cached source list, last source, filter state
+  cache/covers.lua          cover download + on-disk/buffer cache
+  cache/pages.lua           page fetch, temp dir, LRU eviction
+  cache/cbz.lua             CBZ writer + library placement (M6)
+  ui/sources_screen.lua
+  ui/browse_screen.lua
+  ui/detail_screen.lua
+  ui/chapters_screen.lua
+  ui/reader_screen.lua
+  ui/library_screen.lua
+  ui/downloads_screen.lua   (M6)
+  ui/widgets/               manga_cell, chip_row, sort_chip, cover, toolbar, empty_state, spinner
+modules/settings/sections/manga_settings.lua
+```
+
+### Patches to existing files
+- `modules/filebrowser/patches/navbar.lua` — `onTabManga`: new `"online"` action; icon already exists (`tab_manga.svg`).
+- `modules/settings/sections/library_settings/navbar_settings.lua` — third destination option ("Online manga") next to Rakuyomi/folder.
+- `config/defaults.lua` — navbar defaults + new `manga` settings block.
+- `config/manager.lua` — one-time migration (see §7).
+- `modules/settings/zen_settings.lua` — register the Manga settings section.
+- `locales/*.po` — new strings via the existing `translation_utils.py` flow.
+
+## 6. Suwayomi API map (live-verified on v2.4.2373)
+
+Transport: `POST {base}/api/graphql` with `{"query": …, "variables": {…}}`; `Authorization: Basic …` when basic auth is on. Page images are **relative** URLs that must be prefixed with `base` and sent the same auth header. Unauthenticated image requests answer **404**, not 401 — treat 404-on-image as "auth/expired".
+
+| Need | Operation |
+|---|---|
+| Source list | `query { sources { nodes { id name lang displayName iconUrl supportsLatest isConfigurable isNsfw } } }` |
+| Per-source filters | `query { source(id: …) { filters { … } } }` → union of `HeaderFilter`, `SeparatorFilter`, `SelectFilter{name,values,default}`, `TextFilter{name,default}`, `CheckBoxFilter{name,default}`, `TriStateFilter{name,default}`, `SortFilter{name,values,default{index,ascending}}`, `GroupFilter` |
+| Browse / search | `mutation { fetchSourceManga(input: { source, type: POPULAR|LATEST|SEARCH, page, query, filters }) { mangas { id title thumbnailUrl author artist status genre inLibrary } hasNextPage } }` |
+| Apply filters | `filters: [{position: Int!, selectState: Int, textState: String, checkBoxState: Boolean, triState: TriState, sortState: {index, ascending}, groupChange: {…}}]` — position is the filter's index in the source's filter list |
+| Series details | `query { manga(id: …) { id title author artist description genre status thumbnailUrl sourceId realUrl inLibrary } }` |
+| Chapters | `mutation { fetchChapters(input: { mangaId }) { chapters { id url name chapterNumber scanlator uploadDate sourceOrder pageCount isRead lastPageRead isBookmarked isDownloaded } } }` — **no `user` sub-object in this version**, and `pageCount = -1` until pages have been fetched once |
+| Page URLs | `mutation { fetchChapterPages(input: { chapterId, format }) { pages chapter { id pageCount } } }` → `pages = ["/api/v1/manga/{mangaId}/chapter/{index}/page/{n}"]`; `format` is echoed into the URL but **does not convert** unless a converter is configured server-side |
+| Page image | `GET {base}{pageUrl}` with the basic-auth header. Content type follows the source: MangaFire/Comick = `image/jpeg`, **Atsumaru = `image/avif`** |
+| Cover image | `GET {base}/api/v1/manga/{id}/thumbnail` with auth (same AVIF caveat per source) |
+| Read state | `mutation { updateChapter(input: { id, patch: { isRead, lastPageRead } }) { chapter { id isRead lastPageRead } } }` — verified round trip |
+
+Introspection is partially locked down: `__Type.fields` is rejected ("not asking for introspection in good faith"), input fields/enums/union members are readable, and requests are capped at 500 fields. Record findings in `spec/fixtures/suwayomi/` rather than relying on full introspection.
+
+### 6.1 M0 live validation results (2026-12-12)
+
+Verified against `https://suwayomi.guruofthemoon.com` (v2.4.2373, Keiyoushi store, extensions MangaFire 1.6.41, Atsumaru 1.6.29, Comick 1.6.9):
+
+- `sources` → 9 sources (MangaFire ×6 languages, Atsumaru en, Comick all, Local source).
+- Atsumaru `POPULAR` page 1 → 40 manga; MangaFire → 50; `SEARCH "one piece"` → 50; `hasNextPage` works.
+- `fetchChapters(mangaId=1)` → 1210 chapters, many duplicate chapter numbers per scanlator group (needs grouping in the chapter list).
+- `fetchChapterPages(chapterId=1)` → 242 pages, `pageCount: 242`; `pageCount` on the chapter was `-1` beforehand.
+- Page and cover downloads with basic auth → 200; MangaFire = JPEG, **Atsumaru = AVIF** (~30 KB/page).
+- `updateChapter` read-state round trip → confirmed.
+- Keiyoushi store: `addExtensionStore` accepts the `.pb` index; the catalogue only populates after `mutation { fetchExtensions(input: {}) { … } }` (1730 entries). The legacy `index.min.json` stays a 2-entry stub.
+- Cloudflare's Browser Integrity Check rejects non-curl TLS fingerprints (`error code: 1010`) — needs a per-hostname Configuration Rule so the Kindle client is not blocked.
+
+Fixtures: `spec/fixtures/suwayomi/{inputs.json,chapters_manga1.json,pages_chapter1.json}`; probe tool: `spec/tools/suwayomi_gql.py`.
+
+## 7. Tab integration
+
+Defaults change (`config/defaults.lua`):
+```lua
+show_tabs = { manga = true, continue = false, … }
+tab_order = { "books", "authors", "series", "languages", "home", "manga", "favorites" }
+manga_action = "online",   -- "online" | "rakuyomi" | "folder"
+manga_server = { base_url = "", auth_mode = "none", username = "", language = "en", push_read_state = true },
+```
+
+Migration (one-time, `config/manager.lua`): if the stored `tab_order` is **exactly the old default** (`books, authors, series, languages, home, continue, favorites`) and `continue` was never toggled off, swap `continue → manga` and mark `_meta.manga_tab_swap = 1`. Users who customized their navbar keep their layout; the only change they see is the new tab being *available* with the "Online manga" action. Default tab stays `home`.
+
+Disabled state: if `manga_server.base_url` is empty, tapping Manga shows an empty state with "Set up server" → Zen Settings › Manga.
+
+## 8. Screens (Usagi parity)
+
+### 8.1 Source picker (entry)
+Grid/list of installed sources with icon, name, language badge, NSFW tag. Header actions: search sources, filter by language (EN/DE/all), favorites shortcut, settings. Last-used source is highlighted and pinned first. Empty state: "No sources — install extensions on your Suwayomi server."
+
+### 8.2 Browse grid (screenshot 1)
+- 3-column cover grid, 2-line ellipsised title under each cover (matches screenshot).
+- Header row: back, source name (large), source switcher, search, refresh.
+- Chip row: **Genres** (opens filter sheet), then active filters as chips (Revenge, Chinese Novels, …), `+` for more; a sort chip ("Aktualisiert" → Updated/Popular/New).
+- Populate (Popular) / Latest toggle from `supportsLatest`.
+- Infinite scroll: `hasNextPage` → next page on scroll-end; page size 20-ish; skeleton placeholders while loading; explicit "retry" on failure (e-ink: no spinners that repaint constantly — a single status line).
+- Long-press a cover: quick actions (add to favorites, open in browser? no — open detail).
+
+### 8.3 Series detail (screenshot 2)
+Cover + title + author; alternative titles where the source provides them (Suwayomi has none → hide). Card with rows: Source, Author, Artist, Status, Chapters ("6 chapters (26 m)" from chapter count + last upload), and a favorite button ("Add to favorites" / "In favorites") in the same slot Usagi uses. Description with "More/Less" expander. Genre chips. Bottom action bar: chapter list, "Read"/"Continue" (jumps to first unread or last page), dropdown (start from first chapter, mark all read, refresh chapters).
+
+### 8.4 Chapter list
+Rows: `Ch. <number>` + name, scanlator, date, read ✓ / in-progress dot, download state (M6). Sort newest/oldest. Tap opens the reader; long-press → mark read/unread, download.
+
+### 8.5 Reader
+- **Paged RTL** (default): fit-width, vertical pan for tall pages, tap zones (left = next in RTL, right = previous, middle = HUD), HUD with chapter/page, chapter jump, brightness? no — keep it minimal.
+- **Long strip**: continuous vertical scroll with lazy slicing of tall images, page counter, resume at exact offset.
+- End of chapter → next chapter prompt or auto-advance (setting).
+- Progress saved per page (debounced), pushed to server; offline queue retried on next connection.
+- Preload: next 2 pages (paged) or next slice window (strip); free blitbuffers eagerly.
+- Per-series settings: direction (RTL/LTR), fit mode, reading mode.
+
+### 8.6 Favorites library
+Local grid reusing library cover tiles: title, unread count badge, source badge, "continue" marker. Sort: recently read / recently added / title. Reachable from the source picker header.
+
+### 8.7 Settings (Zen Settings › Manga)
+Server URL, auth mode + user/password (+ "Test connection"), language preference, NSFW visibility, default reading mode/direction, preload count, cover cache size, page cache size, downloads folder (M6), push read state on/off, "clear caches".
+
+## 9. Data model (`manga.sqlite3`, under the settings dir)
+
+```sql
+CREATE TABLE manga_library (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  source_id    TEXT NOT NULL,          -- Suwayomi source id
+  manga_id     TEXT NOT NULL,          -- Suwayomi manga id
+  title        TEXT NOT NULL,
+  author       TEXT, artist TEXT,
+  description  TEXT,
+  status       TEXT,
+  genres       TEXT,                   -- JSON array
+  cover_path   TEXT,
+  thumbnail_url TEXT,
+  added_at     INTEGER NOT NULL,
+  last_chapter_id TEXT, last_read_at INTEGER,
+  chapters_total INTEGER, chapters_read INTEGER,
+  UNIQUE(source_id, manga_id)
+);
+CREATE TABLE manga_progress (
+  library_id INTEGER NOT NULL REFERENCES manga_library(id) ON DELETE CASCADE,
+  chapter_id TEXT NOT NULL,
+  page INTEGER DEFAULT 0,
+  page_count INTEGER,
+  completed INTEGER DEFAULT 0,
+  read_at INTEGER,
+  PRIMARY KEY(library_id, chapter_id)
+);
+CREATE TABLE manga_pending_push (      -- read-state queue, flushed when online
+  chapter_id TEXT PRIMARY KEY, is_read INTEGER, page INTEGER, queued_at INTEGER
+);
+CREATE TABLE manga_downloads (         -- M6
+  chapter_id TEXT PRIMARY KEY, library_id INTEGER,
+  state TEXT, percent INTEGER, path TEXT, bytes INTEGER, error TEXT, updated_at INTEGER
+);
+CREATE TABLE manga_sources (           -- cache + last used + saved filters
+  source_id TEXT PRIMARY KEY, name TEXT, lang TEXT, icon_url TEXT,
+  supports_latest INTEGER, last_used_at INTEGER, filters_json TEXT, sort TEXT
+);
+```
+
+Suwayomi ids are server-instance ids: if the server DB is reset, ids change. Favorites also store `source_id` + title + `realUrl` so a "re-link" flow can re-resolve them (documented limitation in v1).
+
+## 10. Reading pipeline & offline (M6)
+
+1. `fetchChapterPages` → relative URLs.
+2. Download pages sequentially (bounded queue, 2 concurrent) into a temp dir keyed by chapter id.
+3. Paged reader renders from temp files; reuse across `next`/`back`.
+4. "Download" writes a **CBZ (stored, no compression)** into the manga library folder with a zip comment carrying `{source_id, manga_id, chapter_id}` — the pattern ZenOS already understands for Rakuyomi chapter files ([`rakuyomi.lua`](../../modules/filebrowser/patches/rakuyomi.lua)).
+5. Library then shows the CBZ as a normal book → existing progress, stats, and "recent" integration; reader can open it offline through the same custom viewer (with optional "open in KOReader").
+6. Eviction: temp pages LRU 200 MB cap; CBZ kept until user deletes; "clear cache" in settings.
+
+## 11. Kindle Basic 2024 performance plan
+
+- **Memory:** decode pages at screen width; one page buffer + one prefetch buffer max; slice tall strips; cover cache LRU capped (≈40 MB); never hold a full chapter of blitbuffers.
+- **Network:** 15 s connect / 30 s total, 12 MB response cap per image; retries with backoff; LAN http by default, https supported with the bundled CA; self-signed certs need an explicit "trust this server" opt-in (warned).
+- **E-ink:** partial refresh for page turns, full refresh every N pages (existing `common/ui/refresh`); no spinners — status text on a stable row; grid pages repaint once per page.
+- **Blocking calls:** UI shows a status line during GraphQL calls; page downloads run with streaming + progress; CBZ jobs in a subprocess so the UI never freezes for minutes.
+- **Startup:** never hit the network on Home/navbar render; source list comes from SQLite cache and refreshes in the background when the Manga tab opens.
+
+## 12. i18n
+
+All new strings through `_()` / `N_()`, then `translation_utils.py` to update `locales/*.po` — German first (device language), English source strings. Existing locale files (de) get the new entries; untranslated keys fall back to English.
+
+## 13. Testing
+
+1. **Unit (pure Lua, offline):** query building, filter serialization round-trip, response normalization, pagination merge, RTL page order, progress math, CBZ writer (zip structure + comment), DB schema migrations, pending-push queue.
+2. **Fixtures:** introspection dump + recorded/handcrafted GraphQL responses in `spec/fixtures/suwayomi/`; a small `mock_suwayomi` HTTP stub (Python, like the existing spec tooling) serving JSON + generated page images, so screens work against a fake server without Suwayomi installed.
+3. **Golden screenshots** through `./spec/run smoke` for source picker, browse grid, detail, chapter list, reader HUD.
+4. **Manual matrix on device:** Wi-Fi off/on, wrong credentials, server down mid-chapter, 300-page chapter, 20000 px webtoon strip, rotation, 200 MB cache pressure, restart with pending read-state pushes.
+5. **CI:** luacheck clean (`./luacheck.sh`), unit suite wired into `spec/run`.
+
+## 14. Milestones
+
+| # | Deliverable | Acceptance | Est. |
+|---|---|---|---|
+| M0 | Server setup doc, schema introspection, transport + fixtures + mock server, DB scaffold | `client.lua` can list sources against the mock; unit tests green | 0.5–1 d |
+| M1 | Tab defaults + migration, entry screen, source picker, browse grid with covers + pagination | Real server: tap Manga → pick source → 3-col grid loads, covers cached, page 2 loads | 1–2 d |
+| M2 | Filters sheet, sort, search | Chips match source filter definitions; multi-select genres applied; search returns results | 1–2 d |
+| M3 | Detail screen, chapter list, local favorites + read-state push | Favorite a series → appears in library; marking read updates Suwayomi | 1–2 d |
+| M4 | Paged RTL reader, progress, next chapter | Read a chapter end-to-end on device; resume at exact page | 2 d |
+| M5 | Long-strip reader + per-series reader settings | 20000 px strip scrolls smoothly at fit-width | 1–2 d |
+| M6 | Downloads → CBZ → library, queue UI, offline reading | Downloaded chapter appears as a book in the library and opens offline | 2–3 d |
+| M7 | Settings section, DE translations, perf pass, docs, goldens | All above green; `docs/manga.md` written | 1 d |
+
+Ship M1–M4 as a usable preview ("read online, favorite locally"); M5–M6 complete the parity story.
+
+## 15. Risks & mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Suwayomi GraphQL changes between versions | Pin a tested version in docs; introspection fixture test fails loudly on drift |
+| Kindle TLS/self-signed certs, old CA bundle | Bundled CA + explicit per-server trust toggle; default to LAN http |
+| Extension fails / Cloudflare blocks server-side | Surface the source error verbatim; never retry-loop; per-source health check on the picker |
+| **AVIF pages (Atsumaru)** cannot be decoded by KOReader | Detect `image/avif`; either add a small AVIF→JPEG conversion service for Suwayomi's `downloadConversions` HTTP post-process, or mark those sources unsupported in v1 and prefer JPEG sources |
+| Huge webtoon images exhaust RAM and crash KOReader | Slice rendering, width cap, LRU, hard byte caps, fuzz test with oversized fixtures |
+| Server DB reset invalidates stored ids | Store title/url for re-link flow; document limitation |
+| Basic-auth header needed on image URLs | Same auth header on page/cover GETs; unit test with auth-enabled mock |
+| Blocks in UI thread during long chapters | Streaming with progress, subprocess for CBZ, cancellation |
+| Changing navbar defaults annoys existing users | Migrate only untouched layouts; setting to restore Continue; document in changelog |
+| Upstream review of a big feature | Isolate in `modules/manga/`, keep patches to navbar/defaults/settings minimal |
+
+## 16. Open items (defaults assumed unless you say otherwise)
+
+1. **Server host** — any always-on LAN box; plan assumes `http://<lan-ip>:4567`. Say if it'll be https/Tailscale so I test that path more.
+2. **Auth for v1** — `none` + `basic_auth` only; `simple_login` (JWT) deferred.
+3. **Download milestone** — M6 after the reader, as listed.
+4. **Favorites independence** — ZenOS favorites do not appear in Suwayomi's library; only read state is pushed. Say if you want the mirror too.
+5. **NSFW sources** — hidden by default, toggle in settings.
+6. **AVIF sources (Atsumaru)** — decision needed: add a converter service, or ship v1 with JPEG sources only (MangaFire/Comick) and list AVIF sources as unsupported.
+7. **Cloudflare Browser Integrity Check** — add a Configuration Rule for `suwayomi.<domain>` turning BIC off, so a non-browser TLS client (KOReader) is not served `error code: 1010`.
+
+## 17. What I need to start
+
+Nothing blocking. I can begin M0 immediately (fixtures + client + mock server) and M1–M2 while you set up Suwayomi; once you send the URL, M3/M4 get validated against the real thing instead of fixtures.
