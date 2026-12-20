@@ -366,7 +366,6 @@ describe("manga settings", function()
         })
         ZenSpec.replace("ui/uimanager", {
             show = function(_self, widget) shown[#shown + 1] = widget end,
-            close = function() end,
             forceRePaint = function() end,
             close = function() closed = closed + 1 end,
         })

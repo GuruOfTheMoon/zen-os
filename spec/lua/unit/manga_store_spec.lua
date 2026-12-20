@@ -19,7 +19,7 @@ describe("manga store", function()
     local test_dir, db_path
     local original_storage, original_logger
     local warnings
-    local db, sources, library, progress, reader_settings, downloads, sync, manager
+    local db, sources, library, progress, reader_settings, downloads, sync
     local saved_plugin
 
     local function remove_tree(directory)
@@ -44,7 +44,6 @@ describe("manga store", function()
         reader_settings = require(STORE_MODULES[5])
         downloads = require(STORE_MODULES[6])
         sync = require(STORE_MODULES[7])
-        manager = require(STORE_MODULES[8])
     end
 
     local function mock_client(handler)
@@ -893,7 +892,7 @@ WHERE source_id = ?
         ok, err = downloads.set_done("a", "", 0)
         assert.is_nil(ok)
         assert.matches("path", err)
-        ok, err = downloads.set_error("a", "")
+        ok = downloads.set_error("a", "")
         assert.is_true(ok)
         assert.are.equal("Download failed", downloads.get("a").error)
         ok, err = downloads.remove(nil)

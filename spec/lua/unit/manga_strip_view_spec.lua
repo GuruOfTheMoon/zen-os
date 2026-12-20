@@ -2,7 +2,7 @@ require("ffi/loadlib")
 
 describe("manga strip view", function()
     local StripView, BB
-    local pages, created, freed
+    local created, freed
     local page_sizes
 
     local function make_bb(w, h)

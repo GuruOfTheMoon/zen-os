@@ -173,32 +173,32 @@ describe("manga reader model", function()
     end)
 
     it("resumes from a newer exact local position when available", function()
-        local chapter = { is_read = false, last_page_read = 2, last_read_at = 100 }
+        local server_chapter = { is_read = false, last_page_read = 2, last_read_at = 100 }
 
-        local pos = rm.resume_position(chapter, 10, { page = 4, offset = 730, read_at = 200 })
+        local pos = rm.resume_position(server_chapter, 10, { page = 4, offset = 730, read_at = 200 })
         assert.are.same({ page = 4, offset = 730, source = "position" }, pos)
 
         -- Equal timestamps still use the local offset (same-second saves).
-        pos = rm.resume_position(chapter, 10, { page = 5, offset = 12, read_at = 100 })
+        pos = rm.resume_position(server_chapter, 10, { page = 5, offset = 12, read_at = 100 })
         assert.are.same({ page = 5, offset = 12, source = "position" }, pos)
 
         -- Older local positions lose to newer server/pending progress.
-        pos = rm.resume_position(chapter, 10, { page = 8, offset = 999, read_at = 50 })
+        pos = rm.resume_position(server_chapter, 10, { page = 8, offset = 999, read_at = 50 })
         assert.are.same({ page = 2, offset = 0, source = "chapter" }, pos)
 
         -- A push flushed on close can make server lastReadAt a few seconds
         -- newer; on the same page the exact local offset still wins.
-        pos = rm.resume_position(chapter, 10, { page = 2, offset = 500, read_at = 60 })
+        pos = rm.resume_position(server_chapter, 10, { page = 2, offset = 500, read_at = 60 })
         assert.are.same({ page = 2, offset = 500, source = "position" }, pos)
-        pos = rm.resume_position(chapter, 10,
+        pos = rm.resume_position(server_chapter, 10,
             { page = 2, offset = 500, read_at = 100 - rm.POSITION_CLOCK_TOLERANCE - 1 })
         assert.are.same({ page = 2, offset = 0, source = "chapter" }, pos)
         -- A different page older than the server is still stale.
-        pos = rm.resume_position(chapter, 10, { page = 3, offset = 500, read_at = 90 })
+        pos = rm.resume_position(server_chapter, 10, { page = 3, offset = 500, read_at = 90 })
         assert.are.same({ page = 2, offset = 0, source = "chapter" }, pos)
 
         -- Positions are clamped to the chapter.
-        pos = rm.resume_position(chapter, 10, { page = 99, offset = -4, read_at = 200 })
+        pos = rm.resume_position(server_chapter, 10, { page = 99, offset = -4, read_at = 200 })
         assert.are.same({ page = 9, offset = 0, source = "position" }, pos)
 
         -- Read chapters always restart, even with a saved position.
@@ -206,7 +206,7 @@ describe("manga reader model", function()
             { page = 4, offset = 730, read_at = 200 })
         assert.are.same({ page = 0, offset = 0, source = "restart" }, pos)
 
-        pos = rm.resume_position(chapter, 10, nil)
+        pos = rm.resume_position(server_chapter, 10, nil)
         assert.are.same({ page = 2, offset = 0, source = "chapter" }, pos)
         assert.are.same({ page = 0, offset = 0, source = "restart" },
             rm.resume_position(nil, 10, nil))

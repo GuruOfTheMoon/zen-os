@@ -319,7 +319,7 @@ describe("HID button mappings", function()
             return real_open(path, ...)
         end)
         finally(function() open_stub:revert() end)
-        local function names(...)
+        local function button_names(...)
             Keys.onInsert(node)
             local found = {}
             for _i, code in ipairs({ ... }) do found[#found + 1] = Keys.name(Keys.add(address, code)) end
@@ -328,12 +328,12 @@ describe("HID button mappings", function()
 
         -- hid-generic counts the pad's fourteen buttons up from 304: square comes first.
         modalias = "input:b0005v054Cp09CCe8100-e0,1,3,4,k130,131,132,133,134,135,136,137,138,139,13A,13B,13C,13D,ra0,1,2,5,10,11,mlsfw"
-        assert.are.same({ "Square", "Cross", "L1", "Touchpad", "D-pad up", "Button 318" }, names(304, 305, 308, 317, 544, 318))
+        assert.are.same({ "Square", "Cross", "L1", "Touchpad", "D-pad up", "Button 318" }, button_names(304, 305, 308, 317, 544, 318))
         modalias = "input:b0005v054Cp09CCe8100-e0,1,3,k110,145,14A,ra0,1,2F,35,36,39,mlsfw" -- its touchpad node
-        assert.are.same({ "Button 272" }, names(272))
+        assert.are.same({ "Button 272" }, button_names(272))
         -- A driver that knows the pad reports the kernel's own codes.
         modalias = "input:b0005v054Cp09CCe8100-e0,1,3,4,15,k130,131,133,134,136,137,138,139,13A,13B,13C,13D,13E,ra0,1,2,3,4,5,10,11,mlsfw"
-        assert.are.same({ "Cross", "Circle", "Square", "L1", "R3" }, names(304, 305, 308, 310, 318))
+        assert.are.same({ "Cross", "Circle", "Square", "L1", "R3" }, button_names(304, 305, 308, 310, 318))
 
         -- A mapping remembers its layout once the pad is gone; a d-pad needs none.
         local binding = Keys.add(address, 304)
@@ -346,18 +346,18 @@ describe("HID button mappings", function()
 
         product = "045E:0B13" -- Xbox Series
         modalias = "input:b0005v045Ep0B13e0517-e0,1,3,4,k9E,130,131,132,133,134,135,136,137,138,139,13A,13B,13C,13D,13E,ra0,1,2,5,9,A,10,11,mlsfw"
-        assert.are.same({ "A", "X", "Y", "RB", "Menu", "Button 158" }, names(304, 307, 308, 311, 315, 158))
+        assert.are.same({ "A", "X", "Y", "RB", "Menu", "Button 158" }, button_names(304, 307, 308, 311, 315, 158))
         modalias = "input:b0005v045Ep02E0e0903-e0,1,3,4,k130,131,132,133,134,135,136,137,138,139,ra0,1,2,5,10,11,mlsfw"
-        assert.are.same({ "Button 306" }, names(306)) -- older firmware: another order, left unnamed
+        assert.are.same({ "Button 306" }, button_names(306)) -- older firmware: another order, left unnamed
 
         product = "057E:2009" -- Switch Pro
         config.hid_keys[address] = { { code = 305, reader = { page_jmp = 1 } } } -- mapped before the pad had names
         modalias = "input:b0005v057Ep2009e0001-e0,1,3,4,k130,131,132,133,134,135,136,137,138,139,13A,13B,13C,13D,13E,13F,ra0,1,3,4,10,11,mlsfw"
         assert.are.same({ "B", "A", "Y", "X", "ZR", "Plus", "Capture", "Button 318" },
-            names(304, 305, 306, 307, 311, 313, 317, 318))
+            button_names(304, 305, 306, 307, 311, 313, 317, 318))
         assert.are.equal("switch_raw", config.hid_keys[address][1].layout)
         product = "2DC8:6100" -- a pad nobody has described
-        assert.are.same({ "Button 288", "D-pad down" }, names(288, 545))
+        assert.are.same({ "Button 288", "D-pad down" }, button_names(288, 545))
     end)
 
     it("applies every mapping where input arrives without a device", function()
