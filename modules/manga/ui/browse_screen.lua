@@ -25,6 +25,8 @@ local CoverCell = require("modules/manga/ui/widgets/cover_cell")
 local filters_model = require("modules/manga/ui/filters_model")
 local filter_screen = require("modules/manga/ui/filter_screen")
 local sort_screen = require("modules/manga/ui/sort_screen")
+local detail_screen = require("modules/manga/ui/detail_screen")
+local paging = require("modules/manga/ui/paging")
 local errors = require("modules/manga/ui/errors")
 local loading = require("modules/manga/ui/loading")
 local icons = require("common/inline_icon_map")
@@ -95,17 +97,8 @@ local function compute_layout(screen, has_chips)
     }
 end
 
-local function show_manga_details(manga)
-    local lines = { manga.title or _("Untitled") }
-    if type(manga.author) == "string" and manga.author ~= "" then
-        lines[#lines + 1] = manga.author
-    end
-    if type(manga.status) == "string" and manga.status ~= ""
-            and manga.status ~= "UNKNOWN" then
-        lines[#lines + 1] = manga.status
-    end
-    lines[#lines + 1] = _("Series detail view is planned for a later milestone.")
-    UIManager:show(InfoMessage:new{ text = table.concat(lines, "\n") })
+local function open_manga_details(manga, source, server)
+    detail_screen.open{ server = server, manga = manga, source = source }
 end
 
 local function cancel_cover_queue(state)
@@ -239,7 +232,7 @@ function M.open(source, server)
     }
     add_unique(state.items, state.seen_ids, page.mangas)
 
-    local render, reload
+    local render, reload, fetch_next_page
     local open_search, open_filters, open_sort, toggle_mode, clear_all
 
     local function current_request()
@@ -440,7 +433,9 @@ function M.open(source, server)
                         title_height = layout.title_h,
                         title = manga.title or "",
                         show_parent = screen,
-                        on_tap = function() show_manga_details(manga) end,
+                        on_tap = function()
+                            open_manga_details(manga, state.source, state.server)
+                        end,
                     }
                     state.cells[index] = cell
                     row[#row + 1] = cell
@@ -457,9 +452,9 @@ function M.open(source, server)
                         end
                     end
                 else
-                    row[#row + 1] = CenterContainer:new{
-                        dimen = Geom:new{ w = layout.cell_w, h = layout.cell_h },
-                    }
+                    -- Empty slot: a zero-height span keeps the grid aligned.
+                    -- (A childless CenterContainer crashes in paintTo.)
+                    row[#row + 1] = HorizontalSpan:new{ width = layout.cell_w }
                 end
                 if column < layout.columns then
                     row[#row + 1] = HorizontalSpan:new{ width = layout.gap }
@@ -553,6 +548,15 @@ function M.open(source, server)
             browse_type = state.browse_type,
             filter_state = filters_model.copy_state(state.filter_state),
         }
+        -- Fill the first grid page when the source returns fewer items than fit
+        -- (or the layout changes because of chips); the unfetched tail would
+        -- otherwise be skipped on Next.
+        local first_page_needed = compute_layout(screen, false).per_page
+        local fill_ok, fill_err = paging.fill(first_page_needed,
+            function() return #state.items end,
+            function() return state.has_next_page end,
+            function() return fetch_next_page() end)
+        if not fill_ok then show_error(fill_err) end
         render()
         return true
     end
@@ -668,7 +672,7 @@ function M.open(source, server)
         reload()
     end
 
-    local function fetch_next_page()
+    fetch_next_page = function()
         local page_data, request_err = request_page(state.api_page + 1)
         if not page_data then return nil, request_err end
         state.api_page = state.api_page + 1
@@ -679,15 +683,18 @@ function M.open(source, server)
 
     function screen:onNextPage()
         if state.closed then return true end
+        local per_page = state.layout.per_page
         local next_number = state.page + 1
-        local first = (next_number - 1) * state.layout.per_page + 1
-        if first > #state.items then
-            if not state.has_next_page then return true end
-            local ok, request_err = fetch_next_page()
-            if not ok then
-                show_error(request_err)
-                return true
-            end
+        local first = (next_number - 1) * per_page + 1
+        -- A grid page may cross an API-page boundary: load until the page's
+        -- last item is available, or the source runs out.
+        local ok, request_err = paging.fill(next_number * per_page,
+            function() return #state.items end,
+            function() return state.has_next_page end,
+            function() return fetch_next_page() end)
+        if not ok then
+            show_error(request_err)
+            return true
         end
         if first <= #state.items then
             state.page = next_number
@@ -717,6 +724,17 @@ function M.open(source, server)
         cancel_cover_queue(state)
         if active_screen == screen then active_screen = nil end
         return Menu.onCloseWidget(self, ...)
+    end
+
+    -- Sources whose API page is shorter than a grid page need an extra fetch
+    -- before the first render, matching the Next-page fill.
+    local initial_needed = compute_layout(screen, false).per_page
+    if #state.items < initial_needed and state.has_next_page then
+        local fill_ok, fill_err = paging.fill(initial_needed,
+            function() return #state.items end,
+            function() return state.has_next_page end,
+            function() return fetch_next_page() end)
+        if not fill_ok then show_error(fill_err) end
     end
 
     active_screen = screen

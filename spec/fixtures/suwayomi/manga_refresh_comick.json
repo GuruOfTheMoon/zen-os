@@ -1,0 +1,145 @@
+{
+ "fetchMangaAndChapters": {
+  "manga": {
+   "id": 225,
+   "title": "The Former Pastor’s Otherworldly Life",
+   "author": "",
+   "artist": "",
+   "description": "The Former Pastor’s Otherworldly Life summary: Kim Gwang-oh, the star pastor of a famous church in Gangnam, had it all... until he was hit by a truck and reincarnated in another world, where he soon found himself being chased by ghosts.\n\nWith no God to protect him in this unfamiliar reality, Pastor Kim decides to devote himself to Solterra, the one and only god of this new world.\n\n*\"Hail the sun!\"* Thus begins the dubious yet devout otherworldly survival story of a former pastor.\n\n(Source: Naver, translated)\n\n Alternative Titles: \n- The Former Pastor’s Otherworldly Life, Jeonjik Moksaga Isegyeeseo Saraganeun Beop, 전직 목사가 이세계에서 살아가는 법",
+   "genre": [
+    "Action",
+    "Fantasy"
+   ],
+   "status": "ONGOING",
+   "thumbnailUrl": "/api/v1/manga/225/thumbnail",
+   "sourceId": "4972933717624256217",
+   "realUrl": "https://comick.live/comic/the-former-pastors-otherworldly-life",
+   "inLibrary": false,
+   "initialized": true,
+   "unreadCount": 8,
+   "hasDuplicateChapters": false,
+   "source": {
+    "id": "4972933717624256217",
+    "name": "Comick (Unoriginal)",
+    "lang": "all"
+   },
+   "chapters": {
+    "totalCount": 8
+   }
+  },
+  "chapters": [
+   {
+    "id": 4823,
+    "url": "/comic/the-former-pastors-otherworldly-life/OmDy0Gn-chapter-1-en",
+    "name": "Ch. 1",
+    "chapterNumber": 1.0,
+    "scanlator": "Mangakakalot",
+    "uploadDate": "1797165282000",
+    "sourceOrder": 1,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 4824,
+    "url": "/comic/the-former-pastors-otherworldly-life/OmDrofZ-chapter-2-en",
+    "name": "Ch. 2",
+    "chapterNumber": 2.0,
+    "scanlator": "Mangakakalot",
+    "uploadDate": "1797165192000",
+    "sourceOrder": 2,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 4825,
+    "url": "/comic/the-former-pastors-otherworldly-life/OmMe0SP-chapter-3-en",
+    "name": "Ch. 3",
+    "chapterNumber": 3.0,
+    "scanlator": "Mangakakalot",
+    "uploadDate": "1797173109000",
+    "sourceOrder": 3,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 4826,
+    "url": "/comic/the-former-pastors-otherworldly-life/OmMZC6L-chapter-4-en",
+    "name": "Ch. 4",
+    "chapterNumber": 4.0,
+    "scanlator": "Mangakakalot",
+    "uploadDate": "1797173038000",
+    "sourceOrder": 4,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 4827,
+    "url": "/comic/the-former-pastors-otherworldly-life/OmMUWGn-chapter-5-en",
+    "name": "Ch. 5",
+    "chapterNumber": 5.0,
+    "scanlator": "Mangakakalot",
+    "uploadDate": "1797172971000",
+    "sourceOrder": 5,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 4828,
+    "url": "/comic/the-former-pastors-otherworldly-life/OmMUafJ-chapter-6-en",
+    "name": "Ch. 6",
+    "chapterNumber": 6.0,
+    "scanlator": "Mangakakalot",
+    "uploadDate": "1797172972000",
+    "sourceOrder": 6,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 4829,
+    "url": "/comic/the-former-pastors-otherworldly-life/OmNERRB-chapter-7-en",
+    "name": "Ch. 7",
+    "chapterNumber": 7.0,
+    "scanlator": "Mangakakalot",
+    "uploadDate": "1797173639000",
+    "sourceOrder": 7,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 4830,
+    "url": "/comic/the-former-pastors-otherworldly-life/OmnsoK1-chapter-8-en",
+    "name": "Ch. 8",
+    "chapterNumber": 8.0,
+    "scanlator": "Mangakakalot",
+    "uploadDate": "1797197674000",
+    "sourceOrder": 8,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   }
+  ]
+ }
+}

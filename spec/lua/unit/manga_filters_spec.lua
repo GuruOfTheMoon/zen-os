@@ -108,6 +108,29 @@ describe("manga filter state model", function()
         assert.are.equal("Only Official", entries[4].label)
     end)
 
+    it("can turn off a checkbox whose default is true", function()
+        local checkbox_defs = {
+            { kind = "checkbox", name = "Safe", default = true },
+        }
+        local checkbox_state = model.new_state()
+        assert.is_true(model.get_value(checkbox_defs, checkbox_state, { 1 }))
+        assert.is_false(model.is_overridden(checkbox_defs, checkbox_state, { 1 }))
+        assert.is_true(model.set_value(checkbox_defs, checkbox_state, { 1 }, false))
+        assert.is_false(model.get_value(checkbox_defs, checkbox_state, { 1 }))
+        assert.is_true(model.is_overridden(checkbox_defs, checkbox_state, { 1 }))
+        assert.is_true(model.has_overrides(checkbox_state))
+        assert.are.equal(1, model.active_count(checkbox_defs, checkbox_state))
+        assert.are.same({
+            { position = 0, checkBoxState = false },
+        }, model.changes(checkbox_defs, checkbox_state))
+        local entries = model.active_entries(checkbox_defs, checkbox_state)
+        assert.are.equal("Safe (off)", entries[1].label)
+        -- Setting it back to the default removes the override and chip.
+        assert.is_true(model.set_value(checkbox_defs, checkbox_state, { 1 }, true))
+        assert.is_false(model.has_overrides(checkbox_state))
+        assert.are.same({}, model.changes(checkbox_defs, checkbox_state))
+    end)
+
     it("handles SortFilter value and direction state", function()
         local info = model.sort_info(defs, state)
         assert.are.equal("sort", info.kind)

@@ -319,5 +319,98 @@
     }
    }
   ]
+ },
+ "FetchMangaAndChaptersInput": {
+  "kind": "INPUT_OBJECT",
+  "inputFields": [
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "fetchChapters",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Boolean",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "fetchManga",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Boolean",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "id",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int",
+      "ofType": null
+     }
+    }
+   }
+  ]
+ },
+ "UpdateChaptersInput": {
+  "kind": "INPUT_OBJECT",
+  "inputFields": [
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "ids",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "SCALAR",
+        "name": "Int"
+       }
+      }
+     }
+    }
+   },
+   {
+    "name": "patch",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "INPUT_OBJECT",
+      "name": "UpdateChapterPatchInput",
+      "ofType": null
+     }
+    }
+   }
+  ]
  }
 }

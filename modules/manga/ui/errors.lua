@@ -19,8 +19,15 @@ function M.message(err)
         if type(message) == "string" and message:lower():find("cloudflare bypass", 1, true) then
             return _("This source needs Cloudflare bypass on the Suwayomi server (enable FlareSolverr).")
         end
+        if type(message) == "string" and message:lower():find("collection is empty", 1, true) then
+            return _("This series is no longer available on the manga server.")
+        end
         return type(message) == "string" and message ~= ""
             and message or _("The manga server rejected the request.")
+    elseif kind == "invalid_url" then
+        return _("The manga server URL is invalid — check Manga settings.")
+    elseif kind == "not_found" then
+        return _("The manga server endpoint was not found — check the server URL.")
     elseif kind == "malformed" then
         return _("The manga server returned an unexpected response.")
     elseif kind == "unsupported" then

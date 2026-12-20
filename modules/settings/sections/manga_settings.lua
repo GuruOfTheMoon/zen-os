@@ -44,6 +44,8 @@ function M.connectionErrorMessage(err)
         return _("The manga server returned an unexpected response.")
     elseif kind == "not_found" then
         return _("The manga server endpoint was not found. Check the server URL.")
+    elseif kind == "invalid_url" then
+        return _("The manga server URL is invalid. Check the server URL in Manga settings.")
     end
     return _("Could not reach the manga server.")
 end
@@ -173,9 +175,18 @@ function M.build(ctx)
             return
         end
 
-        local ok_graphql, data, err = pcall(function()
+        local function run_query()
             return client:graphql(queries.aboutServer())
-        end)
+        end
+        local ok_loading, loading = pcall(require, "modules/manga/ui/loading")
+        local ok_graphql, data, err
+        if ok_loading and type(loading) == "table" and type(loading.run) == "function" then
+            ok_graphql, data, err = pcall(function()
+                return loading.run(_("Connecting…"), run_query)
+            end)
+        else
+            ok_graphql, data, err = pcall(run_query)
+        end
         if ok_graphql then
             local about = type(data) == "table" and data.aboutServer or nil
             local version = type(about) == "table" and about.version or nil

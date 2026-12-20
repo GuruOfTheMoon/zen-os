@@ -26,6 +26,69 @@ query ZenMangaAboutServer {
 }
 ]]
 
+-- The cached `manga(id)` query does not hydrate a browse-only manga (author,
+-- description and chapters stay empty), while `fetchChapters` is deprecated and
+-- only fetches chapters. This mutation fetches details and chapters together.
+local FETCH_MANGA_AND_CHAPTERS_MUTATION = [[
+mutation ZenMangaFetchMangaAndChapters($id: Int!, $fetchManga: Boolean!, $fetchChapters: Boolean!) {
+  fetchMangaAndChapters(input: { id: $id, fetchManga: $fetchManga, fetchChapters: $fetchChapters }) {
+    manga {
+      id
+      title
+      author
+      artist
+      description
+      genre
+      status
+      thumbnailUrl
+      sourceId
+      realUrl
+      inLibrary
+      initialized
+      unreadCount
+      hasDuplicateChapters
+      source {
+        id
+        name
+        lang
+      }
+      chapters {
+        totalCount
+      }
+    }
+    chapters {
+      id
+      url
+      name
+      chapterNumber
+      scanlator
+      uploadDate
+      sourceOrder
+      pageCount
+      isRead
+      lastPageRead
+      isBookmarked
+      isDownloaded
+    }
+  }
+}
+]]
+
+-- Batch mutation: marking every version of a grouped chapter read is one call.
+-- Unknown ids are silently skipped by the server (no error), so the queue must
+-- not assume every requested id was updated.
+local UPDATE_CHAPTERS_MUTATION = [[
+mutation ZenMangaUpdateChapters($ids: [Int!]!, $patch: UpdateChapterPatchInput!) {
+  updateChapters(input: { ids: $ids, patch: $patch }) {
+    chapters {
+      id
+      isRead
+      lastPageRead
+    }
+  }
+}
+]]
+
 local FETCH_SOURCE_MANGA_QUERY = [[
 mutation ZenMangaFetchSourceManga($source: LongString!, $type: FetchSourceMangaType!, $page: Int!, $query: String, $filters: [FilterChangeInput!]) {
   fetchSourceManga(input: { source: $source, type: $type, page: $page, query: $query, filters: $filters }) {
@@ -108,6 +171,42 @@ end
 
 function M.sourceFilters(source_id)
     return SOURCE_FILTERS_QUERY, { id = tostring(source_id or "") }
+end
+
+-- Suwayomi's id inputs are Int (unlike the LongString source id), so numeric
+-- strings from the normalized models must be sent as numbers.
+local function int_id(value)
+    local number = tonumber(value)
+    if number == nil or number ~= number then return value end
+    return math.floor(number)
+end
+
+-- Both fetch flags are non-null on the server; pass false to skip one side.
+function M.fetchMangaAndChapters(manga_id, opts)
+    opts = type(opts) == "table" and opts or {}
+    return FETCH_MANGA_AND_CHAPTERS_MUTATION, {
+        id = int_id(manga_id),
+        fetchManga = opts.fetch_manga ~= false,
+        fetchChapters = opts.fetch_chapters ~= false,
+    }
+end
+
+function M.updateChapters(chapter_ids, patch)
+    local ids = {}
+    if type(chapter_ids) == "table" then
+        for index, value in ipairs(chapter_ids) do
+            ids[index] = int_id(value)
+        end
+    end
+    local clean = {}
+    if type(patch) == "table" then
+        if patch.isRead ~= nil then clean.isRead = patch.isRead == true end
+        if patch.lastPageRead ~= nil then
+            clean.lastPageRead = math.max(0, math.floor(tonumber(patch.lastPageRead) or 0))
+        end
+        if patch.isBookmarked ~= nil then clean.isBookmarked = patch.isBookmarked == true end
+    end
+    return UPDATE_CHAPTERS_MUTATION, { ids = ids, patch = clean }
 end
 
 function M.fetchSourceManga(source_id, manga_type, page, query, filters)

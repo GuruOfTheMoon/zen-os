@@ -1,0 +1,34 @@
+{
+ "updateChapters": {
+  "chapters": [
+   {
+    "id": 1,
+    "url": "n86El/6OTlAa",
+    "name": "Episode 1",
+    "chapterNumber": 1.0,
+    "scanlator": "Webtoon",
+    "uploadDate": "1706918400000",
+    "sourceOrder": 1,
+    "pageCount": 242,
+    "isRead": true,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 2,
+    "url": "n86El/dveaGj",
+    "name": "Chapter 1",
+    "chapterNumber": 1.0,
+    "scanlator": "Vortex",
+    "uploadDate": "1795262657638",
+    "sourceOrder": 2,
+    "pageCount": 242,
+    "isRead": true,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   }
+  ]
+ }
+}

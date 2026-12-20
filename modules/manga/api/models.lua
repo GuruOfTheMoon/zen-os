@@ -228,6 +228,123 @@ function M.browse_from_response(data)
     return result
 end
 
+local function opt_number(value)
+    if type(value) == "number" then
+        if value ~= value then return nil end
+        return value
+    end
+    if type(value) == "string" then
+        local number = tonumber(value)
+        if number ~= nil and number == number then return number end
+    end
+    return nil
+end
+
+local function opt_int(value)
+    local number = opt_number(value)
+    if number == nil then return nil end
+    return math.floor(number)
+end
+
+function M.normalize_chapter(raw)
+    if type(raw) ~= "table" then return nil end
+    local id = id_string(raw.id)
+    if not id then return nil end
+    local page_count = opt_int(raw.pageCount)
+    if page_count ~= nil and page_count <= 0 then page_count = nil end
+    local last_page_read = opt_int(raw.lastPageRead) or 0
+    if last_page_read < 0 then last_page_read = 0 end
+    return {
+        id = id,
+        url = trim(raw.url),
+        name = trim(raw.name),
+        chapter_number = opt_number(raw.chapterNumber),
+        scanlator = trim(raw.scanlator),
+        -- uploadDate is epoch milliseconds, as a string in JSON.
+        upload_date = opt_int(raw.uploadDate),
+        source_order = opt_int(raw.sourceOrder),
+        page_count = page_count,
+        is_read = raw.isRead == true,
+        last_page_read = last_page_read,
+        is_bookmarked = raw.isBookmarked == true,
+        is_downloaded = raw.isDownloaded == true,
+    }
+end
+
+-- Normalized series detail; nil when the payload has no usable manga.
+function M.normalize_manga_detail(raw)
+    if type(raw) ~= "table" then return nil end
+    local id = id_string(raw.id)
+    if not id then return nil end
+    local source = type(raw.source) == "table" and M.normalize_source(raw.source) or nil
+    local description = type(raw.description) == "string" and raw.description or ""
+    local total_count = type(raw.chapters) == "table" and opt_int(raw.chapters.totalCount) or nil
+    return {
+        id = id,
+        title = trim(raw.title),
+        author = trim(raw.author),
+        artist = trim(raw.artist),
+        description = description,
+        status = trim(raw.status),
+        genres = string_list(raw.genre),
+        thumbnail_url = trim(raw.thumbnailUrl),
+        source_id = id_string(raw.sourceId) or (source and source.id) or nil,
+        real_url = trim(raw.realUrl),
+        in_library = raw.inLibrary == true,
+        initialized = raw.initialized == true,
+        unread_count = opt_int(raw.unreadCount) or 0,
+        has_duplicate_chapters = raw.hasDuplicateChapters == true,
+        chapters_total = total_count,
+        source = source,
+    }
+end
+
+local function chapter_list(raw)
+    if type(raw) ~= "table" then return nil end
+    local chapters = {}
+    for _i, entry in ipairs(raw) do
+        local chapter = M.normalize_chapter(entry)
+        if chapter then chapters[#chapters + 1] = chapter end
+    end
+    return chapters
+end
+
+local function detail_payload(data)
+    if type(data) ~= "table" then return nil end
+    if type(data.fetchMangaAndChapters) == "table" then
+        return data.fetchMangaAndChapters
+    end
+    -- Tolerate cache-only `manga(id)` / deprecated `fetchChapters` payloads.
+    if type(data.manga) == "table" or type(data.fetchChapters) == "table" then
+        return { manga = data.manga, chapters = data.fetchChapters and data.fetchChapters.chapters }
+    end
+end
+
+function M.manga_from_response(data)
+    local payload = detail_payload(data)
+    return payload and M.normalize_manga_detail(payload.manga) or nil
+end
+
+-- Returns the chapter list from a fetchMangaAndChapters (or fetchChapters)
+-- response, or nil when the payload is missing (an empty list is valid).
+function M.chapters_from_response(data)
+    local payload = detail_payload(data)
+    if not payload then return nil end
+    local list = payload.chapters
+    if type(list) ~= "table" then return nil end
+    return chapter_list(list)
+end
+
+-- Parses fetchMangaAndChapters into manga, chapters (both required: a detail
+-- screen without chapters should retry instead of showing a half-empty page).
+function M.detail_from_response(data)
+    local manga = M.manga_from_response(data)
+    if not manga then return nil end
+    local chapters = M.chapters_from_response(data)
+    if not chapters then return nil end
+    return manga, chapters
+end
+
 -- Returns the source's normalized filter tree, or nil when the response does
 -- not contain a source (e.g. the source id is unknown). The returned list keeps
 -- one entry per raw filter (possibly {kind="unsupported"}) so list indices stay

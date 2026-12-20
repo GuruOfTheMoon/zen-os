@@ -225,6 +225,48 @@ describe("Manga API layer", function()
             local _nil_query, nil_variables = queries.sourceFilters(nil)
             assert.are.same({ id = "" }, nil_variables)
         end)
+
+        it("requests details and chapters in one fetchMangaAndChapters mutation", function()
+            local query, variables = queries.fetchMangaAndChapters(482)
+            assert.are.same({ id = 482, fetchManga = true, fetchChapters = true }, variables)
+            assert.is_truthy(query:find("fetchMangaAndChapters", 1, true))
+            assert.is_truthy(query:find("$id: Int!", 1, true))
+            assert.is_truthy(query:find("$fetchManga: Boolean!", 1, true))
+            assert.is_truthy(query:find("$fetchChapters: Boolean!", 1, true))
+            for _i, field in ipairs({
+                "initialized", "unreadCount", "hasDuplicateChapters", "totalCount",
+                "chapterNumber", "scanlator", "uploadDate", "sourceOrder", "pageCount",
+                "isRead", "lastPageRead", "isBookmarked", "isDownloaded",
+            }) do
+                assert.is_truthy(query:find(field, 1, true), field)
+            end
+            assert.is_truthy(query:find("chapters {", 1, true))
+
+            local _query, only_chapters = queries.fetchMangaAndChapters("9", {
+                fetch_manga = false,
+            })
+            assert.are.same({ id = 9, fetchManga = false, fetchChapters = true }, only_chapters)
+        end)
+
+        it("builds updateChapters variables with numeric ids and a whitelisted patch", function()
+            local query, variables = queries.updateChapters(
+                { "1", 2, "3" }, { isRead = true, lastPageRead = "5", bogus = true })
+            assert.are.same({ 1, 2, 3 }, variables.ids)
+            assert.are.same({ isRead = true, lastPageRead = 5 }, variables.patch)
+            assert.is_truthy(query:find("updateChapters(input: { ids: $ids, patch: $patch })",
+                1, true))
+            assert.is_truthy(query:find("$ids: [Int!]!", 1, true))
+            assert.is_truthy(query:find("$patch: UpdateChapterPatchInput!", 1, true))
+
+            local _unread, unread = queries.updateChapters({ 7 }, {
+                isRead = false, lastPageRead = -3,
+            })
+            assert.are.same({ isRead = false, lastPageRead = 0 }, unread.patch)
+
+            local _empty, empty = queries.updateChapters({}, {})
+            assert.are.same({}, empty.ids)
+            assert.are.same({}, empty.patch)
+        end)
     end)
 
     describe("models", function()
@@ -549,6 +591,116 @@ describe("Manga API layer", function()
             assert.are.same({}, models.filters_from_response(
                 { source = { filters = {} } }))
         end)
+
+        it("maps the series detail fixtures", function()
+            local mf = models.manga_from_response(read_fixture("manga_detail_mangafire.json"))
+            assert.are.equal("482", mf.id)
+            assert.are.equal("Chainsaw Man", mf.title)
+            assert.are.equal("FUJIMOTO Tatsuki", mf.author)
+            assert.are.equal("Fujimoto Tatsuki", mf.artist)
+            assert.are.equal("COMPLETED", mf.status)
+            assert.are.equal("6084907896154116083", mf.source_id)
+            assert.are.equal("/api/v1/manga/482/thumbnail", mf.thumbnail_url)
+            assert.are.equal("https://mangafire.to/title/0w5k-chainsaw-mann", mf.real_url)
+            assert.is_true(mf.initialized)
+            assert.are.equal(463, mf.chapters_total)
+            assert.are.equal(463, mf.unread_count)
+            assert.is_true(mf.has_duplicate_chapters)
+            assert.is_false(mf.in_library)
+            assert.are.equal(16, #mf.genres)
+            assert.are.same({
+                id = "6084907896154116083",
+                name = "MangaFire",
+                lang = "en",
+                display_name = "",
+                icon_url = "",
+                supports_latest = false,
+                is_configurable = false,
+                is_nsfw = false,
+            }, mf.source)
+
+            local atsu = models.manga_from_response(read_fixture("manga_detail_atsumaru.json"))
+            assert.are.equal("The Stellar Swordmaster", atsu.title)
+            assert.are.equal(75, #atsu.genres)
+            assert.are.equal(1367, atsu.chapters_total)
+            assert.are.equal("Atsumaru", atsu.source.name)
+
+            local uninitialized = models.manga_from_response(
+                read_fixture("manga_detail_uninitialized.json"))
+            assert.is_false(uninitialized.initialized)
+            assert.are.equal("UNKNOWN", uninitialized.status)
+            assert.are.equal("", uninitialized.author)
+            assert.are.equal("", uninitialized.artist)
+            assert.are.equal("", uninitialized.description)
+            assert.are.equal("", uninitialized.real_url)
+            assert.are.same({}, uninitialized.genres)
+            assert.are.equal(0, uninitialized.chapters_total)
+        end)
+
+        it("parses the combined fetchMangaAndChapters response", function()
+            local fixture = read_fixture("manga_refresh_comick.json")
+            local detail, chapters = models.detail_from_response(fixture)
+            assert.are.same(fixture.fetchMangaAndChapters.manga.title, detail.title)
+            assert.are.equal("225", detail.id)
+            assert.are.equal("", detail.author)
+            assert.are.equal("", detail.artist)
+            assert.are.equal(8, detail.chapters_total)
+            assert.are.equal(8, #chapters)
+            assert.are.equal("4823", chapters[1].id)
+            assert.are.equal("Ch. 1", chapters[1].name)
+            assert.are.equal(1, chapters[1].chapter_number)
+            assert.are.equal("Mangakakalot", chapters[1].scanlator)
+            assert.are.equal(1797165282000, chapters[1].upload_date)
+            assert.are.equal(1, chapters[1].source_order)
+            assert.is_nil(chapters[1].page_count)
+            assert.is_false(chapters[1].is_read)
+
+            assert.is_nil(models.detail_from_response(nil))
+            assert.is_nil(models.detail_from_response({}))
+            assert.is_nil(models.detail_from_response(
+                { fetchMangaAndChapters = { manga = {}, chapters = {} } }))
+            assert.is_nil(models.detail_from_response(
+                { fetchMangaAndChapters = { manga = { id = 1 }, chapters = nil } }))
+            assert.is_nil(models.chapters_from_response(
+                { fetchMangaAndChapters = { manga = { id = 1 }, chapters = "bad" } }))
+            assert.is_nil(models.manga_from_response(
+                { fetchMangaAndChapters = { manga = false, chapters = {} } }))
+        end)
+
+        it("normalizes chapter lists and tolerates odd values", function()
+            local chapters = models.chapters_from_response(
+                read_fixture("chapters_sample_atsumaru.json"))
+            assert.are.equal(9, #chapters)
+            assert.are.equal("1", chapters[1].id)
+            assert.are.equal("Episode 1", chapters[1].name)
+            assert.are.equal(1, chapters[1].chapter_number)
+            assert.are.equal("Webtoon", chapters[1].scanlator)
+            assert.are.equal(1706918400000, chapters[1].upload_date)
+            assert.are.equal(1, chapters[1].source_order)
+            assert.are.equal(242, chapters[1].page_count)
+            assert.is_false(chapters[1].is_read)
+            assert.are.equal(0, chapters[1].last_page_read)
+            assert.is_nil(chapters[3].page_count)
+
+            assert.are.same({}, models.chapters_from_response({ fetchChapters = { chapters = {} } }))
+            assert.is_nil(models.chapters_from_response({ fetchChapters = {} }))
+            assert.is_nil(models.normalize_chapter(nil))
+            assert.is_nil(models.normalize_chapter({ name = "No id" }))
+            local minimal = models.normalize_chapter({
+                id = 5,
+                chapterNumber = "1.5",
+                uploadDate = "not-a-date",
+                lastPageRead = -2,
+                pageCount = 0,
+            })
+            assert.are.equal("5", minimal.id)
+            assert.are.equal(1.5, minimal.chapter_number)
+            assert.is_nil(minimal.upload_date)
+            assert.are.equal(0, minimal.last_page_read)
+            assert.is_nil(minimal.page_count)
+            assert.is_false(minimal.is_read)
+            assert.is_false(minimal.is_downloaded)
+        end)
     end)
 
     describe("client base URL", function()
@@ -611,10 +763,10 @@ describe("Manga API layer", function()
                 assert.is_nil(client.base_url, value)
                 local data, err = client:graphql("query { x }")
                 assert.is_nil(data, value)
-                assert.are.equal("malformed", err.kind, value)
+                assert.are.equal("invalid_url", err.kind, value)
                 local saved, download_err = client:download("/api/v1/x", "/tmp/unused")
                 assert.is_nil(saved, value)
-                assert.are.equal("malformed", download_err.kind, value)
+                assert.are.equal("invalid_url", download_err.kind, value)
             end
             assert.are.equal(0, calls)
         end)

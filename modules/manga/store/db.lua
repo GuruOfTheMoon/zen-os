@@ -82,6 +82,86 @@ CREATE INDEX IF NOT EXISTS idx_manga_downloads_library
     ON manga_downloads(library_id);
 ]]
 
+-- Tables must be created/migrated before indexes (an index on a column that
+-- an existing database lacks would fail before the column is added).
+local TABLE_STATEMENTS, OTHER_STATEMENTS = {}, {}
+for statement in SCHEMA:gmatch("([^;]+);") do
+    local trimmed = statement:match("^%s*(.-)%s*$")
+    if trimmed ~= "" then
+        if trimmed:match("^CREATE TABLE") then
+            TABLE_STATEMENTS[#TABLE_STATEMENTS + 1] = trimmed
+        else
+            OTHER_STATEMENTS[#OTHER_STATEMENTS + 1] = trimmed
+        end
+    end
+end
+
+-- Column definitions parsed from the table statements, used to add missing
+-- columns to an existing database (CREATE TABLE IF NOT EXISTS never alters).
+local function schema_columns()
+    local tables = {}
+    for _i, statement in ipairs(TABLE_STATEMENTS) do
+        local name, body = statement:match(
+            "^CREATE TABLE IF NOT EXISTS%s+([%w_]+)%s*%((.*)%)$")
+        if name then
+            local columns = {}
+            for line in body:gmatch("[^\n]+") do
+                local trimmed = line:match("^%s*(.-)%s*$")
+                if trimmed ~= "" and not trimmed:match("^PRIMARY KEY")
+                        and not trimmed:match("^UNIQUE") and not trimmed:match("^FOREIGN KEY")
+                        and not trimmed:match("^CHECK") then
+                    local column, definition = trimmed:match("^([%w_]+)%s+(.-),?$")
+                    if column and definition then
+                        definition = definition:gsub(",%s*$", "")
+                        columns[#columns + 1] = { name = column, definition = definition }
+                    end
+                end
+            end
+            tables[name] = columns
+        end
+    end
+    return tables
+end
+
+local SCHEMA_COLUMNS = schema_columns()
+
+local function exec_statements(conn, statements)
+    for _i, statement in ipairs(statements) do
+        conn:exec(statement)
+    end
+end
+
+-- Adds any column present in SCHEMA but missing from an existing table. New
+-- NOT NULL columns get a type-appropriate default so old rows remain valid.
+local function migrate_columns(conn)
+    for table, columns in pairs(SCHEMA_COLUMNS) do
+        local result = conn:exec("PRAGMA table_info(" .. table .. ")")
+        local existing = {}
+        if type(result) == "table" and type(result[2]) == "table" then
+            for index = 1, #result[2] do
+                existing[result[2][index]] = true
+            end
+        end
+        for _i, column in ipairs(columns) do
+            if not existing[column.name] then
+                local definition = column.definition
+                if definition:find("NOT NULL", 1, true)
+                        and not definition:find("DEFAULT", 1, true) then
+                    local default = " DEFAULT ''"
+                    if definition:match("^INTEGER") or definition:match("^REAL") then
+                        default = " DEFAULT 0"
+                    end
+                    definition = definition .. default
+                end
+                conn:exec("ALTER TABLE " .. table .. " ADD COLUMN "
+                    .. column.name .. " " .. definition)
+                logger.warn("manga database: added missing column",
+                    table .. "." .. column.name)
+            end
+        end
+    end
+end
+
 local cached_conn
 local cached_path
 
@@ -164,7 +244,9 @@ function M.open(path_override)
     local ok_init, init_err = pcall(function()
         conn:exec("PRAGMA foreign_keys = ON")
         conn:exec("PRAGMA busy_timeout = 2000")
-        conn:exec(SCHEMA)
+        exec_statements(conn, TABLE_STATEMENTS)
+        migrate_columns(conn)
+        exec_statements(conn, OTHER_STATEMENTS)
     end)
     if not ok_init then
         close_connection(conn)

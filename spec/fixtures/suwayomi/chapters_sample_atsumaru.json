@@ -1,0 +1,132 @@
+{
+ "fetchChapters": {
+  "chapters": [
+   {
+    "id": 1,
+    "url": "n86El/6OTlAa",
+    "name": "Episode 1",
+    "chapterNumber": 1.0,
+    "scanlator": "Webtoon",
+    "uploadDate": "1706918400000",
+    "sourceOrder": 1,
+    "pageCount": 242,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 2,
+    "url": "n86El/dveaGj",
+    "name": "Chapter 1",
+    "chapterNumber": 1.0,
+    "scanlator": "Vortex",
+    "uploadDate": "1795262657638",
+    "sourceOrder": 2,
+    "pageCount": 242,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 3,
+    "url": "n86El/Eal0Ik",
+    "name": "Chapter 1",
+    "chapterNumber": 1.0,
+    "scanlator": "QI",
+    "uploadDate": "1795548682608",
+    "sourceOrder": 3,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 3745,
+    "url": "n86El/u0qtxS",
+    "name": "Chapter 1",
+    "chapterNumber": 1.0,
+    "scanlator": "Kayn",
+    "uploadDate": "1797599040503",
+    "sourceOrder": 4,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 4,
+    "url": "n86El/dPVdGu",
+    "name": "Chapter 1",
+    "chapterNumber": 1.0,
+    "scanlator": "Flame",
+    "uploadDate": "1780881161019",
+    "sourceOrder": 5,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 5,
+    "url": "n86El/BxusYc",
+    "name": "Chapter 1",
+    "chapterNumber": 1.0,
+    "scanlator": "Dusk",
+    "uploadDate": "1784593290639",
+    "sourceOrder": 6,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 3899,
+    "url": "n86El/ff0Qx1",
+    "name": "Chapter 150",
+    "chapterNumber": 150.0,
+    "scanlator": "Bubblestea",
+    "uploadDate": "1797425298496",
+    "sourceOrder": 1365,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 3900,
+    "url": "n86El/lEPOHb",
+    "name": "Chapter 150",
+    "chapterNumber": 150.0,
+    "scanlator": "Asura",
+    "uploadDate": "1797465303089",
+    "sourceOrder": 1366,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   },
+   {
+    "id": 3901,
+    "url": "n86El/JttWk",
+    "name": "Episode 150",
+    "chapterNumber": 150.0,
+    "scanlator": "Alpha",
+    "uploadDate": "1797518624028",
+    "sourceOrder": 1367,
+    "pageCount": -1,
+    "isRead": false,
+    "lastPageRead": 0,
+    "isBookmarked": false,
+    "isDownloaded": false
+   }
+  ]
+ }
+}

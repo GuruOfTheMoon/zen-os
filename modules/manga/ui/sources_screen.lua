@@ -90,6 +90,9 @@ function M.open(server)
         }
     end
     footer_buttons[#footer_buttons + 1] = {
+        text = _("Favorites"), keep_open = true, _manga_action = "favorites",
+    }
+    footer_buttons[#footer_buttons + 1] = {
         text = _("Refresh"), keep_open = true, _manga_action = "refresh",
     }
     local show_settings = function()
@@ -110,6 +113,13 @@ function M.open(server)
                 show_settings()
                 return
             end
+            if item._manga_action == "favorites" then
+                local ok_library, library = pcall(require, "modules/manga/ui/library_screen")
+                if ok_library and type(library) == "table" and type(library.open) == "function" then
+                    library.open(server)
+                end
+                return
+            end
             if item._manga_action == "refresh" then
                 if picker and type(picker.onCancelOrClose) == "function" then
                     picker:onCancelOrClose()
@@ -127,6 +137,13 @@ function M.open(server)
         end,
     }
     active_picker = picker
+    -- Also clear on teardown paths that bypass closeDialog, so the Manga tab
+    -- never stays blocked behind a stale picker reference.
+    local orig_on_close_widget = picker.onCloseWidget
+    picker.onCloseWidget = function(self, ...)
+        if active_picker == picker then active_picker = nil end
+        if orig_on_close_widget then return orig_on_close_widget(self, ...) end
+    end
     if err then
         UIManager:show(InfoMessage:new{
             text = _("Could not refresh sources; showing the cached list."),

@@ -10,12 +10,13 @@ describe("manga store", function()
         "modules/manga/store/sources",
         "modules/manga/store/library",
         "modules/manga/store/progress",
+        "modules/manga/sync",
     }
 
     local test_dir, db_path
     local original_storage, original_logger
     local warnings
-    local db, sources, library, progress
+    local db, sources, library, progress, sync
 
     local function remove_tree(directory)
         for name in lfs.dir(directory) do
@@ -36,6 +37,19 @@ describe("manga store", function()
         sources = require(STORE_MODULES[2])
         library = require(STORE_MODULES[3])
         progress = require(STORE_MODULES[4])
+        sync = require(STORE_MODULES[5])
+    end
+
+    local function mock_client(handler)
+        return {
+            graphql = function(_self, document, variables)
+                return handler(document, variables)
+            end,
+        }
+    end
+
+    local function enqueue(chapter_id, is_read, page, queued_at)
+        assert.is_true(progress.enqueue_push(chapter_id, is_read, page, queued_at))
     end
 
     local function unload_store()
@@ -657,5 +671,187 @@ WHERE source_id = ?
         assert.is_truthy(conn)
         assert.are.equal(1, tonumber(conn:exec("SELECT count(*) FROM manga_library")[1][1]))
         db.close(conn)
+    end)
+
+    it("adds missing columns to an existing database without losing rows", function()
+        local raw = assert(REAL_SQLITE_OPEN(db_path))
+        raw:exec([[
+            CREATE TABLE manga_library (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                source_id TEXT NOT NULL,
+                manga_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                added_at INTEGER NOT NULL
+            );
+            INSERT INTO manga_library (source_id, manga_id, title, added_at)
+            VALUES ('s1', 'm1', 'Old Favorite', 123);
+            CREATE TABLE manga_sources (
+                source_id TEXT PRIMARY KEY,
+                name TEXT
+            );
+            INSERT INTO manga_sources (source_id, name) VALUES ('s1', 'Old Source');
+        ]])
+        raw:close()
+
+        unload_store()
+        load_store()
+
+        local favorites = library.list()
+        assert.are.equal(1, #favorites)
+        assert.are.equal("Old Favorite", favorites[1].title)
+        assert.are.same({}, favorites[1].genres)
+        assert.is_true(library.is_favorite("s1", "m1"))
+        assert.are.equal(123, favorites[1].added_at)
+
+        local source = sources.get("s1")
+        assert.are.equal("Old Source", source.name)
+        assert.is_false(source.is_nsfw)
+        assert.is_false(source.supports_latest)
+
+        local conn, err = db.open(db_path)
+        assert.is_nil(err)
+        local result = conn:exec("PRAGMA table_info(manga_library)")
+        local names = {}
+        for index = 1, #result[2] do names[result[2][index]] = true end
+        for _i, name in ipairs({
+            "author", "artist", "description", "status", "genres", "cover_path",
+            "thumbnail_url", "last_chapter_id", "last_read_at", "chapters_total",
+            "chapters_read",
+        }) do
+            assert.is_true(names[name], name)
+        end
+        db.close(conn)
+    end)
+
+    it("does nothing when the read-state queue is empty", function()
+        local calls = 0
+        local pushed, remaining, err = sync.flush(mock_client(function()
+            calls = calls + 1
+            return { updateChapters = { chapters = {} } }
+        end))
+        assert.are.equal(0, pushed)
+        assert.are.equal(0, remaining)
+        assert.is_nil(err)
+        assert.are.equal(0, calls)
+    end)
+
+    it("batches read-state pushes with the same patch into one updateChapters call", function()
+        enqueue("1", true, 0, 30)
+        enqueue("2", true, 0, 10)
+        enqueue("3", true, 0, 20)
+        local calls = {}
+        local pushed, remaining, err = sync.flush(mock_client(function(document, variables)
+            calls[#calls + 1] = { document = document, variables = variables }
+            return { updateChapters = { chapters = {} } }
+        end))
+        assert.are.equal(3, pushed)
+        assert.are.equal(0, remaining)
+        assert.is_nil(err)
+        assert.are.equal(1, #calls)
+        assert.are.same({ 2, 3, 1 }, calls[1].variables.ids)
+        assert.are.same({ isRead = true, lastPageRead = 0 }, calls[1].variables.patch)
+        assert.is_truthy(calls[1].document:find("updateChapters", 1, true))
+        assert.are.same({}, progress.pending_pushes())
+    end)
+
+    it("splits different read-state patches into separate calls", function()
+        enqueue("1", true, 0)
+        enqueue("2", false, 0)
+        enqueue("3", true, 0)
+        enqueue("4", false, 7)
+        local calls = {}
+        local pushed, remaining, err = sync.flush(mock_client(function(_document, variables)
+            calls[#calls + 1] = variables
+            return { updateChapters = { chapters = {} } }
+        end))
+        assert.are.equal(4, pushed)
+        assert.are.equal(0, remaining)
+        assert.is_nil(err)
+        assert.are.equal(3, #calls)
+        assert.are.same({ 1, 3 }, calls[1].ids)
+        assert.are.same({ isRead = true, lastPageRead = 0 }, calls[1].patch)
+        assert.are.same({ 2 }, calls[2].ids)
+        assert.are.same({ isRead = false, lastPageRead = 0 }, calls[2].patch)
+        assert.are.same({ 4 }, calls[3].ids)
+        assert.are.same({ isRead = false, lastPageRead = 7 }, calls[3].patch)
+    end)
+
+    it("keeps the read-state queue on transport errors", function()
+        enqueue("1", true, 0)
+        enqueue("2", true, 0)
+        local pushed, remaining, err = sync.flush(mock_client(function()
+            return nil, { kind = "offline" }
+        end))
+        assert.are.equal(0, pushed)
+        assert.are.equal(2, remaining)
+        assert.are.equal("offline", err.kind)
+        assert.are.equal(2, #progress.pending_pushes())
+
+        local calls = 0
+        pushed, remaining, err = sync.flush(mock_client(function(_document, variables)
+            calls = calls + 1
+            assert.are.same({ 1, 2 }, variables.ids)
+            return { updateChapters = { chapters = {} } }
+        end))
+        assert.are.equal(2, pushed)
+        assert.are.equal(0, remaining)
+        assert.is_nil(err)
+        assert.are.equal(1, calls)
+        assert.are.same({}, progress.pending_pushes())
+    end)
+
+    it("stops at the first failed push batch and keeps the remaining entries", function()
+        enqueue("1", true, 0)
+        enqueue("2", false, 0)
+        local calls = 0
+        local pushed, remaining, err = sync.flush(mock_client(function()
+            calls = calls + 1
+            if calls == 1 then
+                return { updateChapters = { chapters = { { id = 1 } } } }
+            end
+            return nil, { kind = "server", status = 500 }
+        end))
+        assert.are.equal(1, pushed)
+        assert.are.equal(1, remaining)
+        assert.are.equal("server", err.kind)
+        local pending = progress.pending_pushes()
+        assert.are.equal(1, #pending)
+        assert.are.equal("2", pending[1].chapter_id)
+    end)
+
+    it("drops rejected push batches instead of blocking later pushes", function()
+        enqueue("1", true, 0)
+        enqueue("2", false, 0)
+        local calls = 0
+        local pushed, remaining, err = sync.flush(mock_client(function()
+            calls = calls + 1
+            if calls == 1 then
+                return nil, { kind = "graphql", message = "Collection is empty." }
+            end
+            return { updateChapters = { chapters = {} } }
+        end))
+        assert.are.equal(1, pushed)
+        assert.are.equal(0, remaining)
+        assert.are.equal("graphql", err.kind)
+        assert.are.same({}, progress.pending_pushes())
+    end)
+
+    it("rejects malformed clients and drops pushes without numeric chapter ids", function()
+        local pushed, remaining, err = sync.flush(nil)
+        assert.are.equal(0, pushed)
+        assert.is_nil(remaining)
+        assert.are.equal("malformed", err.kind)
+
+        enqueue("not-a-number", true, 0)
+        local calls = 0
+        pushed, remaining, err = sync.flush(mock_client(function()
+            calls = calls + 1
+            return { updateChapters = { chapters = {} } }
+        end))
+        assert.are.equal(0, pushed)
+        assert.are.equal(0, remaining)
+        assert.is_nil(err)
+        assert.are.equal(0, calls)
+        assert.are.same({}, progress.pending_pushes())
     end)
 end)

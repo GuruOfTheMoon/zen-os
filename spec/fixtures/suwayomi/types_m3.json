@@ -1,0 +1,931 @@
+{
+ "MangaType": {
+  "kind": "OBJECT",
+  "fields": [
+   {
+    "name": "artist",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "author",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "chaptersLastFetchedAt",
+    "type": {
+     "kind": "SCALAR",
+     "name": "LongString",
+     "ofType": null
+    }
+   },
+   {
+    "name": "description",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "genre",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "SCALAR",
+        "name": "String"
+       }
+      }
+     }
+    }
+   },
+   {
+    "name": "id",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "inLibrary",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Boolean",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "inLibraryAt",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "LongString",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "initialized",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Boolean",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "lastFetchedAt",
+    "type": {
+     "kind": "SCALAR",
+     "name": "LongString",
+     "ofType": null
+    }
+   },
+   {
+    "name": "realUrl",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "sourceId",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "LongString",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "status",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "ENUM",
+      "name": "MangaStatus",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "thumbnailUrl",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "thumbnailUrlLastFetched",
+    "type": {
+     "kind": "SCALAR",
+     "name": "LongString",
+     "ofType": null
+    }
+   },
+   {
+    "name": "title",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "updateStrategy",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "ENUM",
+      "name": "UpdateStrategy",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "url",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "age",
+    "type": {
+     "kind": "SCALAR",
+     "name": "LongString",
+     "ofType": null
+    }
+   },
+   {
+    "name": "bookmarkCount",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "categories",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "OBJECT",
+      "name": "CategoryNodeList",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "chapters",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "OBJECT",
+      "name": "ChapterNodeList",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "chaptersAge",
+    "type": {
+     "kind": "SCALAR",
+     "name": "LongString",
+     "ofType": null
+    }
+   },
+   {
+    "name": "downloadCount",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "firstUnreadChapter",
+    "type": {
+     "kind": "OBJECT",
+     "name": "ChapterType",
+     "ofType": null
+    }
+   },
+   {
+    "name": "hasDuplicateChapters",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Boolean",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "highestNumberedChapter",
+    "type": {
+     "kind": "OBJECT",
+     "name": "ChapterType",
+     "ofType": null
+    }
+   },
+   {
+    "name": "lastReadChapter",
+    "type": {
+     "kind": "OBJECT",
+     "name": "ChapterType",
+     "ofType": null
+    }
+   },
+   {
+    "name": "latestFetchedChapter",
+    "type": {
+     "kind": "OBJECT",
+     "name": "ChapterType",
+     "ofType": null
+    }
+   },
+   {
+    "name": "latestReadChapter",
+    "type": {
+     "kind": "OBJECT",
+     "name": "ChapterType",
+     "ofType": null
+    }
+   },
+   {
+    "name": "latestUploadedChapter",
+    "type": {
+     "kind": "OBJECT",
+     "name": "ChapterType",
+     "ofType": null
+    }
+   },
+   {
+    "name": "meta",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "OBJECT",
+        "name": "MangaMetaType"
+       }
+      }
+     }
+    }
+   },
+   {
+    "name": "source",
+    "type": {
+     "kind": "OBJECT",
+     "name": "SourceType",
+     "ofType": null
+    }
+   },
+   {
+    "name": "trackRecords",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "OBJECT",
+      "name": "TrackRecordNodeList",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "unreadCount",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int",
+      "ofType": null
+     }
+    }
+   }
+  ]
+ },
+ "ChapterType": {
+  "kind": "OBJECT",
+  "fields": [
+   {
+    "name": "chapterNumber",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Float",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "fetchedAt",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "LongString",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "id",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "isBookmarked",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Boolean",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "isDownloaded",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Boolean",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "isRead",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Boolean",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "lastPageRead",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "lastReadAt",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "LongString",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "mangaId",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "name",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "pageCount",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "realUrl",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "scanlator",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "sourceOrder",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "Int",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "uploadDate",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "LongString",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "url",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "SCALAR",
+      "name": "String",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "manga",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "OBJECT",
+      "name": "MangaType",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "meta",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "OBJECT",
+        "name": "ChapterMetaType"
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ "MangaStatus": {
+  "kind": "ENUM",
+  "enumValues": [
+   {
+    "name": "UNKNOWN"
+   },
+   {
+    "name": "ONGOING"
+   },
+   {
+    "name": "COMPLETED"
+   },
+   {
+    "name": "LICENSED"
+   },
+   {
+    "name": "PUBLISHING_FINISHED"
+   },
+   {
+    "name": "CANCELLED"
+   },
+   {
+    "name": "ON_HIATUS"
+   }
+  ]
+ },
+ "FetchMangaAndChaptersPayload": {
+  "kind": "OBJECT",
+  "fields": [
+   {
+    "name": "chapters",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "OBJECT",
+        "name": "ChapterType"
+       }
+      }
+     }
+    }
+   },
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "manga",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "OBJECT",
+      "name": "MangaType",
+      "ofType": null
+     }
+    }
+   }
+  ]
+ },
+ "FetchChaptersPayload": {
+  "kind": "OBJECT",
+  "fields": [
+   {
+    "name": "chapters",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "OBJECT",
+        "name": "ChapterType"
+       }
+      }
+     }
+    }
+   },
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   }
+  ]
+ },
+ "FetchMangaPayload": {
+  "kind": "OBJECT",
+  "fields": [
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   },
+   {
+    "name": "manga",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "OBJECT",
+      "name": "MangaType",
+      "ofType": null
+     }
+    }
+   }
+  ]
+ },
+ "UpdateChapterPayload": {
+  "kind": "OBJECT",
+  "fields": [
+   {
+    "name": "chapter",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "OBJECT",
+      "name": "ChapterType",
+      "ofType": null
+     }
+    }
+   },
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   }
+  ]
+ },
+ "UpdateChaptersPayload": {
+  "kind": "OBJECT",
+  "fields": [
+   {
+    "name": "chapters",
+    "type": {
+     "kind": "NON_NULL",
+     "name": null,
+     "ofType": {
+      "kind": "LIST",
+      "name": null,
+      "ofType": {
+       "kind": "NON_NULL",
+       "name": null,
+       "ofType": {
+        "kind": "OBJECT",
+        "name": "ChapterType"
+       }
+      }
+     }
+    }
+   },
+   {
+    "name": "clientMutationId",
+    "type": {
+     "kind": "SCALAR",
+     "name": "String",
+     "ofType": null
+    }
+   }
+  ]
+ },
+ "Query": {
+  "chapter": {
+   "type": "NON_NULL<ChapterType>",
+   "args": [
+    {
+     "name": "id",
+     "type": "NON_NULL<Int>"
+    }
+   ]
+  },
+  "chapters": {
+   "type": "NON_NULL<ChapterNodeList>",
+   "args": [
+    {
+     "name": "condition",
+     "type": "ChapterConditionInput"
+    },
+    {
+     "name": "filter",
+     "type": "ChapterFilterInput"
+    },
+    {
+     "name": "order",
+     "type": "LIST<NON_NULL<ChapterOrderInput>>"
+    },
+    {
+     "name": "before",
+     "type": "Cursor"
+    },
+    {
+     "name": "after",
+     "type": "Cursor"
+    },
+    {
+     "name": "first",
+     "type": "Int"
+    },
+    {
+     "name": "last",
+     "type": "Int"
+    },
+    {
+     "name": "offset",
+     "type": "Int"
+    }
+   ]
+  },
+  "manga": {
+   "type": "NON_NULL<MangaType>",
+   "args": [
+    {
+     "name": "id",
+     "type": "NON_NULL<Int>"
+    }
+   ]
+  },
+  "mangas": {
+   "type": "NON_NULL<MangaNodeList>",
+   "args": [
+    {
+     "name": "condition",
+     "type": "MangaConditionInput"
+    },
+    {
+     "name": "filter",
+     "type": "MangaFilterInput"
+    },
+    {
+     "name": "order",
+     "type": "LIST<NON_NULL<MangaOrderInput>>"
+    },
+    {
+     "name": "before",
+     "type": "Cursor"
+    },
+    {
+     "name": "after",
+     "type": "Cursor"
+    },
+    {
+     "name": "first",
+     "type": "Int"
+    },
+    {
+     "name": "last",
+     "type": "Int"
+    },
+    {
+     "name": "offset",
+     "type": "Int"
+    }
+   ]
+  }
+ },
+ "Mutation": {
+  "fetchChapterPages": {
+   "type": "FetchChapterPagesPayload",
+   "args": [
+    {
+     "name": "input",
+     "type": "NON_NULL<FetchChapterPagesInput>"
+    }
+   ]
+  },
+  "fetchChapters": {
+   "type": "FetchChaptersPayload",
+   "args": [
+    {
+     "name": "input",
+     "type": "NON_NULL<FetchChaptersInput>"
+    }
+   ],
+   "deprecated": true,
+   "deprecationReason": "Deprecated in Tachiyomix 1.6, replace with fetchMangaAndChapters"
+  },
+  "updateChapter": {
+   "type": "UpdateChapterPayload",
+   "args": [
+    {
+     "name": "input",
+     "type": "NON_NULL<UpdateChapterInput>"
+    }
+   ]
+  },
+  "updateChapters": {
+   "type": "UpdateChaptersPayload",
+   "args": [
+    {
+     "name": "input",
+     "type": "NON_NULL<UpdateChaptersInput>"
+    }
+   ]
+  },
+  "fetchManga": {
+   "type": "FetchMangaPayload",
+   "args": [
+    {
+     "name": "input",
+     "type": "NON_NULL<FetchMangaInput>"
+    }
+   ],
+   "deprecated": true,
+   "deprecationReason": "Deprecated in Tachiyomix 1.6, replace with fetchMangaAndChapters"
+  },
+  "fetchMangaAndChapters": {
+   "type": "FetchMangaAndChaptersPayload",
+   "args": [
+    {
+     "name": "input",
+     "type": "NON_NULL<FetchMangaAndChaptersInput>"
+    }
+   ]
+  }
+ }
+}

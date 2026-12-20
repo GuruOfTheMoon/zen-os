@@ -1,6 +1,6 @@
 # ZenOS Manga Tab — Implementation Plan
 
-**Status:** Approved — M0–M2 complete (server live-validated, Manga tab + browse + filters/sort/search implemented), M3 next
+**Status:** Approved — M0–M3 complete (server live-validated; Manga tab, browse + filters/sort/search, series detail, grouped chapter list, favorites library and read-state push implemented), M4 next
 **Target:** Kindle Basic (11th gen, 2024) — 6", 1072×1448 e-ink, touch-only
 **Backend:** self-hosted Suwayomi-Server, reached over the LAN
 **Deliverable:** a new **Manga** navbar tab that opens an online manga browser with browse → search → detail → read → favorite → (later) download, modelled on Usagi
@@ -128,12 +128,12 @@ Transport: `POST {base}/api/graphql` with `{"query": …, "variables": {…}}`; 
 | Per-source filters | `query { source(id: …) { filters { … } } }` → union of `HeaderFilter`, `SeparatorFilter`, `SelectFilter{name,values,default}`, `TextFilter{name,default}`, `CheckBoxFilter{name,default}`, `TriStateFilter{name,default}`, `SortFilter{name,values,default{index,ascending}}`, `GroupFilter{name,filters{…}}`. Alias each variant's `default` field (`selectDefault`, `textDefault`, …) or GraphQL rejects the document as conflicting. Trees can nest 3 levels (`Tags → letter → leaves`) and are large (~6k Atsumaru, ~9k Comick entries). |
 | Browse / search | `mutation { fetchSourceManga(input: { source, type: POPULAR|LATEST|SEARCH, page, query, filters }) { mangas { id title thumbnailUrl author artist status genre inLibrary } hasNextPage } }` |
 | Apply filters | `filters: [{position: Int!, selectState: Int, textState: String, checkBoxState: Boolean, triState: TriState, sortState: {index, ascending}, groupChange: {…}}]` — position is the **0-based** index in the source's filter list; nested changes wrap `{position, groupChange={position, …}}`. **Only `SEARCH` applies filters** (see note below). |
-| Series details | `query { manga(id: …) { id title author artist description genre status thumbnailUrl sourceId realUrl inLibrary } }` |
-| Chapters | `mutation { fetchChapters(input: { mangaId }) { chapters { id url name chapterNumber scanlator uploadDate sourceOrder pageCount isRead lastPageRead isBookmarked isDownloaded } } }` — **no `user` sub-object in this version**, and `pageCount = -1` until pages have been fetched once |
+| Series details + chapters | `mutation { fetchMangaAndChapters(input: { id, fetchManga: true, fetchChapters: true }) { manga { … initialized unreadCount hasDuplicateChapters source { id name lang } chapters { totalCount } } chapters { … } } }` — **`manga(id)` is cache-only** (browse-only mangas come back uninitialized with null author/description); `fetchChapters`/`fetchManga` are deprecated. Both flags are `Boolean!`. |
+| Chapters | Top-level `chapters` list from the mutation above: `id url name chapterNumber scanlator uploadDate sourceOrder pageCount isRead lastPageRead isBookmarked isDownloaded`. **No `user` sub-object in this version**, `pageCount = -1` until pages are fetched once, `chapterNumber` is a non-null `Float`, `uploadDate` is epoch **milliseconds as a string**, sourceOrder is oldest-first. |
 | Page URLs | `mutation { fetchChapterPages(input: { chapterId, format }) { pages chapter { id pageCount } } }` → `pages = ["/api/v1/manga/{mangaId}/chapter/{index}/page/{n}"]`; `format` is echoed into the URL but **does not convert** unless a converter is configured server-side |
 | Page image | `GET {base}{pageUrl}` with the basic-auth header. Content type follows the source: MangaFire/Comick = `image/jpeg`, **Atsumaru = `image/avif`** |
 | Cover image | `GET {base}/api/v1/manga/{id}/thumbnail` with auth (same AVIF caveat per source) |
-| Read state | `mutation { updateChapter(input: { id, patch: { isRead, lastPageRead } }) { chapter { id isRead lastPageRead } } }` — verified round trip |
+| Read state | `mutation { updateChapter(input: { id, patch: { isRead, lastPageRead } }) { chapter { … } } }` — verified round trip. `mutation { updateChapters(input: { ids: [Int!]!, patch }) { chapters { … } } }` batches versions; unknown ids are silently skipped, response order is id-ascending. `lastPageRead` is ignored while `pageCount == -1`; `isRead` never derives from progress. |
 
 Introspection is partially locked down: `__Type.fields` is rejected ("not asking for introspection in good faith"), input fields/enums/union members are readable, and requests are capped at 500 fields. Record findings in `spec/fixtures/suwayomi/` rather than relying on full introspection.
 
@@ -158,6 +158,14 @@ Verified against `https://suwayomi.guruofthemoon.com` (v2.4.2373, Keiyoushi stor
 - Cloudflare's Browser Integrity Check rejects non-curl TLS fingerprints (`error code: 1010`) — needs a per-hostname Configuration Rule so the Kindle client is not blocked.
 
 Fixtures: `spec/fixtures/suwayomi/{inputs.json,chapters_manga1.json,pages_chapter1.json}`; probe tool: `spec/tools/suwayomi_gql.py`.
+
+### 6.2 M3 live validation results (2026-12-20)
+
+- `manga(id)` is cache-only: an uninitialized browse-only manga returns `initialized:false`, `status:"UNKNOWN"`, null author/artist/description, 0 chapters. `fetchMangaAndChapters` hydrates both details and chapters in one round trip (deprecated `fetchChapters` does not hydrate details).
+- `fetchMangaAndChapters` returns `{ manga, chapters }`; `manga.source { id name lang }` exists and `altTitles` does not.
+- Duplicates are normal: Atsumaru manga 1 has 1367 chapters for 152 chapter numbers (up to 9 scanlator versions); MangaFire 482 has 463 for 232. Group rows by numeric `chapterNumber`; prefer `official`, then newest upload. `hasDuplicateChapters` is a hint.
+- `updateChapters` with `{isRead:true, lastPageRead:0}` marked both versions of Overgeared Ch. 0 in one request; `{isRead:true}` alone preserves `lastPageRead`; an unknown id in a batch is skipped without error.
+- All M3 read-state probes were restored; Suwayomi library stayed empty.
 
 ## 7. Tab integration
 
@@ -189,8 +197,12 @@ Grid/list of installed sources with icon, name, language badge, NSFW tag. Header
 ### 8.3 Series detail (screenshot 2)
 Cover + title + author; alternative titles where the source provides them (Suwayomi has none → hide). Card with rows: Source, Author, Artist, Status, Chapters ("6 chapters (26 m)" from chapter count + last upload), and a favorite button ("Add to favorites" / "In favorites") in the same slot Usagi uses. Description with "More/Less" expander. Genre chips. Bottom action bar: chapter list, "Read"/"Continue" (jumps to first unread or last page), dropdown (start from first chapter, mark all read, refresh chapters).
 
+_M3 delivered:_ cover, author/artist/status/source/chapter count, 7 genres + `+N`, description excerpt with **More** opening a TextViewer, favorite toggle, and `Chapters (N)`. "Read"/"Continue", mark-all-read and refresh-from-detail arrive with M4.
+
 ### 8.4 Chapter list
 Rows: `Ch. <number>` + name, scanlator, date, read ✓ / in-progress dot, download state (M6). Sort newest/oldest. Tap opens the reader; long-press → mark read/unread, download.
+
+_M3 delivered:_ grouped rows (one per `chapterNumber`, primary = official → newest upload → source order → id), scanlator · date · `N versions`, ✓ / • marker, newest/oldest sort, Refresh, page-based Previous/Next. Tap opens a `Mark as read/unread` dialog (M4 turns tap into "open reader"); hold toggles read/unread for all versions in one batch. No version picker/reader yet.
 
 ### 8.5 Reader
 - **Paged RTL** (default): fit-width, vertical pan for tall pages, tap zones (left = next in RTL, right = previous, middle = HUD), HUD with chapter/page, chapter jump, brightness? no — keep it minimal.
@@ -202,6 +214,8 @@ Rows: `Ch. <number>` + name, scanlator, date, read ✓ / in-progress dot, downlo
 
 ### 8.6 Favorites library
 Local grid reusing library cover tiles: title, unread count badge, source badge, "continue" marker. Sort: recently read / recently added / title. Reachable from the source picker header.
+
+_M3 delivered:_ 3-column grid (2 rows when they fit, else 1) with cover + title + source label and an empty state, reachable from the source picker's `Favorites` footer button; opens detail and refreshes on return. Unread/continue badges and alternate sorts remain future polish.
 
 ### 8.7 Settings (Zen Settings › Manga)
 Server URL, auth mode + user/password (+ "Test connection"), language preference, NSFW visibility, default reading mode/direction, preload count, cover cache size, page cache size, downloads folder (M6), push read state on/off, "clear caches".

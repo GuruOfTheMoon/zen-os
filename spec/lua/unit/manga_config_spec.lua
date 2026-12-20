@@ -194,7 +194,17 @@ describe("manga config migration", function()
         assert.is_false(config.navbar.show_tabs.continue)
         assert.is_false(config.navbar.show_tabs.manga)
         assert.are.equal("rakuyomi", config.navbar.manga_action)
-        assert.is_false(config._meta.manga_tab_swap)
+        -- Marked as handled so re-enabling Continue later cannot trigger the swap.
+        assert.are.equal(1, config._meta.manga_tab_swap)
+        assert.are.equal(1, settings_file.data._meta.manga_tab_swap)
+
+        settings_file.data.navbar.show_tabs.continue = true
+        reload_manager()
+        local reenabled = Manager.load()
+        assert.are.same(OLD_TAB_ORDER, reenabled.navbar.tab_order)
+        assert.is_true(reenabled.navbar.show_tabs.continue)
+        assert.is_false(reenabled.navbar.show_tabs.manga)
+        assert.are.equal("rakuyomi", reenabled.navbar.manga_action)
     end)
 
     it("skips the swap when the marker is already set", function()
@@ -349,6 +359,8 @@ describe("manga settings", function()
         })
         ZenSpec.replace("ui/uimanager", {
             show = function(_self, widget) shown[#shown + 1] = widget end,
+            close = function() end,
+            forceRePaint = function() end,
             close = function() closed = closed + 1 end,
         })
         ZenSpec.replace("config/manga_password", {
@@ -435,6 +447,9 @@ describe("manga settings", function()
             Settings.connectionErrorMessage({ kind = "malformed" }))
         assert.are.equal("The manga server endpoint was not found. Check the server URL.",
             Settings.connectionErrorMessage({ kind = "not_found" }))
+        assert.are.equal(
+            "The manga server URL is invalid. Check the server URL in Manga settings.",
+            Settings.connectionErrorMessage({ kind = "invalid_url" }))
         assert.are.equal("Could not reach the manga server.",
             Settings.connectionErrorMessage({ kind = "network" }))
         assert.are.equal("Could not reach the manga server.",

@@ -40,7 +40,7 @@ function CoverCell:init()
         dimen = Geom:new{ w = cover_w, h = cover_h },
         placeholder,
     }
-    self[1] = VerticalGroup:new{
+    local group = VerticalGroup:new{
         self._cover_box,
         VerticalSpan:new{ width = Screen:scaleBySize(4) },
         TextBoxWidget:new{
@@ -51,6 +51,17 @@ function CoverCell:init()
             height_overflow_show_ellipsis = true,
         },
     }
+    if type(self.subtitle) == "string" and self.subtitle ~= "" then
+        group[#group + 1] = TextWidget:new{
+            text = self.subtitle,
+            face = Font:getFace("smallinfofont", 13),
+            fgcolor = Blitbuffer.COLOR_DARK_GRAY,
+            max_width = cover_w,
+            truncate_with_ellipsis = true,
+            padding = 0,
+        }
+    end
+    self[1] = group
     self.ges_events = {
         Tap = { GestureRange:new{ ges = "tap", range = self.dimen } },
     }

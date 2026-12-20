@@ -1,0 +1,43 @@
+{
+ "manga": {
+  "id": 482,
+  "title": "Chainsaw Man",
+  "author": "FUJIMOTO Tatsuki",
+  "artist": "Fujimoto Tatsuki",
+  "description": "★★★★✬ 9 (679)\n2018\n\nFrom Viz:\n\nDenji’s a poor young man who’ll do anything for money, even hunting down devils with his pet devil Pochita. He’s a simple man with simple dreams, drowning under a mountain of debt. But his sad life gets turned upside down one day when he’s betrayed by someone he trusts. Now with the power of a devil inside him, Denji’s become a whole new man, Chainsaw Man!\n\nNote: Won 2nd place in the 5th Next Manga Award in 2019, the Harvey Award for Best Manga in 2021, 2022 and 2023, the 66th Shogakukan Manga Award for Best Shōnen Manga in 2021 and the 27th Manga Barcelona for Best Shōnen Manga in 2021. Won 3 Japan Expo Awards in 2022 and the Best Manga award at the Japan Expo Awards in 2023.\nNominated for the 3rd annual Tsutaya Comic Award in 2019, the 13th Manga Taishō in 2020, the Eisner Award for Best U.S. Edition of International Material - Asia in 2022 and for the Best Series Award at the 51st Angoulême International Comics Festival in 2024.\n\n**Official Japanese:**\n[Comico](https://www.comico.jp/magazine_comic/45160), [Shounen Jump+](https://shonenjumpplus.com/episode/10834108156650024834), [Shueisha](https://www.shueisha.co.jp/books/search/search.html?seriesid=57448), [Zebrack Comic](https://zebrack-comic.shueisha.co.jp/title/3659/volume_list)\n\n**Official Translations:**\nRead for FREE on Manga Plus ([English](https://mangaplus.shueisha.co.jp/titles/100037), [French](https://mangaplus.shueisha.co.jp/titles/700011), [German](https://mangaplus.shueisha.co.jp/titles/800002), [Portugese](https://mangaplus.shueisha.co.jp/titles/500001), [Spanish](https://mangaplus.shueisha.co.jp/titles/200098), [Thai](https://mangaplus.shueisha.co.jp/titles/300002))\n\n[English](https://www.viz.com/manga-books/chainsaw-man/series/580/section/60762/more), [Korean](https://series.naver.com/comic/detail.series?productNo=5373690)\n\n**Alternative Names:**\n- Chain saw man\n- Chainsawman\n- Людина-бензопила\n- Человек-бензопила\n- رجل المنشار\n- مرد اره ای\n- चेन्सो म्यान\n- មនុស្សរណា\n- チェンソーマン\n- チェンソーマン 第二部\n- 电锯人\n- 鏈鋸人\n- 체인소 맨\n- 체인쏘맨\n- Chainsaw Man: Public Safety Saga\n- CSM\n- Testere Adam\n- Шынжырлы ара адам\n- มนุษย์เลื่อยยนต์\n- 電鋸人\n\n**Links:**\n- [MyAnimeList](https://myanimelist.net/manga/116778)\n- [AniList](https://anilist.co/manga/105778)\n- [MangaUpdates](https://mangaupdates.com/series/ylx5wzn)\n- [MangaDex](https://mangadex.org/title/a77742b1-befd-49a4-bff5-1ad4e6b0ef7b)\n- [MangaBaka](https://mangabaka.org/1677)",
+  "genre": [
+   "Manga",
+   "Action",
+   "Comedy",
+   "Drama",
+   "Mystery",
+   "Horror",
+   "Psychological",
+   "Mature",
+   "Shounen",
+   "Delinquents",
+   "Demons",
+   "Mafia",
+   "Monster Girls",
+   "School Life",
+   "Supernatural",
+   "Survival"
+  ],
+  "status": "COMPLETED",
+  "thumbnailUrl": "/api/v1/manga/482/thumbnail",
+  "sourceId": "6084907896154116083",
+  "realUrl": "https://mangafire.to/title/0w5k-chainsaw-mann",
+  "inLibrary": false,
+  "initialized": true,
+  "unreadCount": 463,
+  "hasDuplicateChapters": true,
+  "source": {
+   "id": "6084907896154116083",
+   "name": "MangaFire",
+   "lang": "en"
+  },
+  "chapters": {
+   "totalCount": 463
+  }
+ }
+}

@@ -276,7 +276,8 @@ local function is_legacy_manga_tab_order(order)
 end
 
 -- One-time swap of the old default Continue tab for Manga. Customized layouts
--- and users who explicitly hid Continue keep their stored tab order.
+-- keep their stored tab order; an untouched legacy layout is marked as handled
+-- even when Continue was hidden, so re-enabling it later cannot trigger the swap.
 local function migrate_manga_tab_swap(stored)
     if type(stored) ~= "table" then return false end
     local meta = type(stored._meta) == "table" and stored._meta or {}
@@ -285,9 +286,12 @@ local function migrate_manga_tab_swap(stored)
     local navbar = stored.navbar
     if type(navbar) ~= "table" then return false end
     if not is_legacy_manga_tab_order(navbar.tab_order) then return false end
+
+    if type(stored._meta) ~= "table" then stored._meta = {} end
+    stored._meta.manga_tab_swap = 1
     local show_tabs = navbar.show_tabs
     if type(show_tabs) == "table" and show_tabs.continue == false then
-        return false
+        return true
     end
 
     local swapped = {}
@@ -304,8 +308,6 @@ local function migrate_manga_tab_swap(stored)
     if navbar.manga_action == nil or navbar.manga_action == "rakuyomi" then
         navbar.manga_action = "online"
     end
-    if type(stored._meta) ~= "table" then stored._meta = {} end
-    stored._meta.manga_tab_swap = 1
     return true
 end
 

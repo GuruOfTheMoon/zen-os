@@ -75,6 +75,12 @@ describe("manga UI helpers", function()
             errors.message({ kind = "graphql", message = "Cloudflare bypass currently disabled" }))
         assert.are.equal("HTTP error 404",
             errors.message({ kind = "graphql", message = "HTTP error 404" }))
+        assert.are.equal("This series is no longer available on the manga server.",
+            errors.message({ kind = "graphql", message = "Collection is empty." }))
+        assert.are.equal("The manga server URL is invalid — check Manga settings.",
+            errors.message({ kind = "invalid_url" }))
+        assert.are.equal("The manga server endpoint was not found — check the server URL.",
+            errors.message({ kind = "not_found" }))
     end)
 
     it("loads the Manga entry through the plain require path", function()

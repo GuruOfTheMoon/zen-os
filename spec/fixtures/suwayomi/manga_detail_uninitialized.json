@@ -1,0 +1,26 @@
+{
+ "manga": {
+  "id": 480,
+  "title": "The Guy She Was Interested in Wasn't a Guy at All",
+  "author": null,
+  "artist": null,
+  "description": null,
+  "genre": [],
+  "status": "UNKNOWN",
+  "thumbnailUrl": "/api/v1/manga/480/thumbnail",
+  "sourceId": "6084907896154116083",
+  "realUrl": null,
+  "inLibrary": false,
+  "initialized": false,
+  "unreadCount": 0,
+  "hasDuplicateChapters": false,
+  "source": {
+   "id": "6084907896154116083",
+   "name": "MangaFire",
+   "lang": "en"
+  },
+  "chapters": {
+   "totalCount": 0
+  }
+ }
+}

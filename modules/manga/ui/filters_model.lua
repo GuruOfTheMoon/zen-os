@@ -112,8 +112,12 @@ function M.get_value(defs, state, path)
     local node = M.node_at(defs, path)
     if not node then return nil end
     local overrides = type(state) == "table" and state.overrides or nil
-    local override = type(overrides) == "table" and overrides[key_for(path)] or nil
-    if override ~= nil then return copy_value(override) end
+    local key = key_for(path)
+    -- Check presence, not truthiness: an unchecked default-true checkbox
+    -- stores `false`, which `override or nil` would swallow.
+    if type(overrides) == "table" and overrides[key] ~= nil then
+        return copy_value(overrides[key])
+    end
     return M.default_value(node)
 end
 
@@ -121,9 +125,9 @@ function M.is_overridden(defs, state, path)
     local node = M.node_at(defs, path)
     if not node then return false end
     local overrides = type(state) == "table" and state.overrides or nil
-    local override = type(overrides) == "table" and overrides[key_for(path)] or nil
-    if override == nil then return false end
-    return not values_equal(override, M.default_value(node))
+    local key = key_for(path)
+    if type(overrides) ~= "table" or overrides[key] == nil then return false end
+    return not values_equal(overrides[key], M.default_value(node))
 end
 
 -- Stores a value only when it differs from the source default; returns true

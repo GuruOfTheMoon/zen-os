@@ -463,7 +463,7 @@ local function default_perform(request)
 end
 
 local function perform(self, request)
-    if self.base_url == nil then return nil, failure("malformed") end
+    if self.base_url == nil then return nil, failure("invalid_url") end
     if self._transport ~= nil then
         if type(self._transport) ~= "function" then
             return nil, failure("malformed")
@@ -561,7 +561,7 @@ local Client = {}
 Client.__index = Client
 
 function Client:graphql(query, variables)
-    if self.base_url == nil then return nil, failure("malformed") end
+    if self.base_url == nil then return nil, failure("invalid_url") end
     if type(query) ~= "string" or query == "" then
         return nil, failure("malformed")
     end
@@ -610,7 +610,7 @@ function Client:graphql(query, variables)
 end
 
 function Client:download(path, destination)
-    if self.base_url == nil then return nil, failure("malformed") end
+    if self.base_url == nil then return nil, failure("invalid_url") end
     path = validate_download_path(path)
     if not path then return nil, failure("malformed") end
     if type(destination) ~= "string" or destination == "" then
