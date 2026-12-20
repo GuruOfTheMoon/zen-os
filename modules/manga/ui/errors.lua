@@ -1,0 +1,32 @@
+local _ = require("gettext")
+
+local M = {}
+
+function M.message(err)
+    local kind = type(err) == "table" and err.kind or nil
+    if kind == "offline" then
+        return _("Offline — could not reach the manga server.")
+    elseif kind == "unauthorized" then
+        return _("Authentication failed — check the username and password in Manga settings.")
+    elseif kind == "forbidden" then
+        return _("The manga server refused the request.")
+    elseif kind == "rate_limited" then
+        return _("The manga server is rate limiting requests — try again later.")
+    elseif kind == "server" then
+        return _("The manga server reported an error.")
+    elseif kind == "graphql" then
+        local message = type(err) == "table" and err.message or nil
+        if type(message) == "string" and message:lower():find("cloudflare bypass", 1, true) then
+            return _("This source needs Cloudflare bypass on the Suwayomi server (enable FlareSolverr).")
+        end
+        return type(message) == "string" and message ~= ""
+            and message or _("The manga server rejected the request.")
+    elseif kind == "malformed" then
+        return _("The manga server returned an unexpected response.")
+    elseif kind == "unsupported" then
+        return _("This image format is not supported by KOReader.")
+    end
+    return _("Could not reach the manga server.")
+end
+
+return M

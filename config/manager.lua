@@ -13,6 +13,9 @@ local PluginScan = require("modules/menu/app_launcher/plugin_scan")
 
 local LEGACY_KEY = "zen_ui_config"  -- legacy G_reader_settings key; cleanup only
 local HYPERREADABLE_LIBRARY_FONT = LibraryFontPath.BUNDLED_DEFAULT
+local LEGACY_MANGA_TAB_ORDER = {
+    "books", "authors", "series", "languages", "home", "continue", "favorites",
+}
 
 local _zen_settings_file = nil  -- cached LuaSettings instance
 local _current_config    = nil  -- in-memory cache for M.get()
@@ -260,6 +263,50 @@ local function migrate_legacy_rakuyomi_keys(cfg)
     end
 
     return changed
+end
+
+local function is_legacy_manga_tab_order(order)
+    if type(order) ~= "table" or #order ~= #LEGACY_MANGA_TAB_ORDER then
+        return false
+    end
+    for index = 1, #LEGACY_MANGA_TAB_ORDER do
+        if order[index] ~= LEGACY_MANGA_TAB_ORDER[index] then return false end
+    end
+    return true
+end
+
+-- One-time swap of the old default Continue tab for Manga. Customized layouts
+-- and users who explicitly hid Continue keep their stored tab order.
+local function migrate_manga_tab_swap(stored)
+    if type(stored) ~= "table" then return false end
+    local meta = type(stored._meta) == "table" and stored._meta or {}
+    if meta.manga_tab_swap then return false end
+
+    local navbar = stored.navbar
+    if type(navbar) ~= "table" then return false end
+    if not is_legacy_manga_tab_order(navbar.tab_order) then return false end
+    local show_tabs = navbar.show_tabs
+    if type(show_tabs) == "table" and show_tabs.continue == false then
+        return false
+    end
+
+    local swapped = {}
+    for index, id in ipairs(navbar.tab_order) do
+        swapped[index] = id == "continue" and "manga" or id
+    end
+    navbar.tab_order = swapped
+    if type(show_tabs) ~= "table" then
+        show_tabs = {}
+        navbar.show_tabs = show_tabs
+    end
+    show_tabs.manga = true
+    show_tabs.continue = false
+    if navbar.manga_action == nil or navbar.manga_action == "rakuyomi" then
+        navbar.manga_action = "online"
+    end
+    if type(stored._meta) ~= "table" then stored._meta = {} end
+    stored._meta.manga_tab_swap = 1
+    return true
 end
 
 local function collect_setting_keys(g_settings)
@@ -1355,6 +1402,7 @@ function M.load()
         end
     end
 
+    local migrated_manga_tab = migrate_manga_tab_swap(stored)
     local migrated_rakuyomi = migrate_legacy_rakuyomi_keys(stored)
     local migrated_group, migrated_owned
     stored, migrated_group = migrate_legacy_group_view_keys(stored)
@@ -1392,7 +1440,8 @@ function M.load()
             or migrated_reader_backup or migrated_qs or migrated_qs_completion or migrated_file_config
             or migrated_settings_files or migrated_reader_presets
             or migrated_changed_defaults or migrated_home_lock
-            or migrated_folder_paths or migrated_rakuyomi or migrated_page_browser or migrated_book_info
+            or migrated_folder_paths or migrated_rakuyomi or migrated_manga_tab
+            or migrated_page_browser or migrated_book_info
             or migrated_brand_paths or migrated_owned or initialized_brand_marker
             or recovered_fresh_config or installed_plugins_changed or has_legacy_config then
         local saved = M.save(cfg, has_legacy_config)

@@ -30,6 +30,7 @@ local defaults = {
         lookup_plugin_items_default_migrated = false,
         reader_pin_header_migrated = false,
         tbr_collection_migrated = false,
+        manga_tab_swap = false,
         kindle_launcher_added = false,
         wrapped_shown_for = false,
     },
@@ -76,6 +77,20 @@ local defaults = {
         exclude_from_home = false,
         open_on_manga_exit = false,
         return_to_chapter_list_on_exit = false,
+    },
+    manga = {
+        server = {
+            base_url = "",
+            auth_mode = "none",
+            username = "",
+            language = "en",
+            show_nsfw = true,
+            push_read_state = true,
+        },
+        reader = {
+            mode = "paged",
+            direction = "rtl",
+        },
     },
     kindle = {
         hide_library_folder = false,
@@ -160,9 +175,9 @@ local defaults = {
             archive = false,
             folder = false,
             kindle = false,
-            manga = false,
+            manga = true,
             news = false,
-            continue = true,
+            continue = false,
             history = false,
             favorites = true,
             collections = false,
@@ -177,7 +192,7 @@ local defaults = {
             menu = false,
         },
         tab_order = {
-            "books", "authors", "series", "languages", "home", "continue", "favorites",
+            "books", "authors", "series", "languages", "home", "manga", "favorites",
         },
         show_icons = true,
         show_labels = true,
@@ -189,7 +204,7 @@ local defaults = {
         folder_path = "",
         folder_label = "",
         folder_icon = "tab_folder",
-        manga_action = "rakuyomi",
+        manga_action = "online", -- "online" | "rakuyomi" | "folder"
         manga_folder = "",
         news_action = "quickrss",
         news_folder = "",

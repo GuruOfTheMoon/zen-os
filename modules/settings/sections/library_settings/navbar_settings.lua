@@ -1220,8 +1220,16 @@ function M.build(ctx)
     local function build_manga_tab_items()
         return {
             {
+                text = _("Open Online Manga"),
+                checked_func = function() return config.navbar.manga_action == "online" end,
+                callback = function()
+                    config.navbar.manga_action = "online"
+                    save_and_apply_navbar()
+                end,
+            },
+            {
                 text = _("Open Rakuyomi"),
-                checked_func = function() return config.navbar.manga_action ~= "folder" end,
+                checked_func = function() return config.navbar.manga_action == "rakuyomi" end,
                 callback = function()
                     config.navbar.manga_action = "rakuyomi"
                     save_and_apply_navbar()

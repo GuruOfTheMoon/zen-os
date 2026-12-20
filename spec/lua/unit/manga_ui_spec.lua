@@ -1,0 +1,140 @@
+require("ffi/loadlib")
+
+describe("manga UI helpers", function()
+    local original_plugin
+
+    before_each(function()
+        original_plugin = rawget(_G, "__ZEN_UI_PLUGIN")
+        ZenSpec.unload("modules/manga/ui/sources_model")
+        ZenSpec.unload("modules/manga/ui/errors")
+        ZenSpec.unload("modules/manga/cache/covers")
+        ZenSpec.unload("modules/manga")
+        ZenSpec.unload("modules/manga/init")
+    end)
+
+    after_each(function()
+        _G.__ZEN_UI_PLUGIN = original_plugin
+    end)
+
+    it("filters sources by language and NSFW visibility", function()
+        local model = require("modules/manga/ui/sources_model")
+        local sources = {
+            { id = "1", name = "EN", lang = "en", is_nsfw = true },
+            { id = "2", name = "ALL", lang = "all", is_nsfw = false },
+            { id = "3", name = "DE", lang = "de", is_nsfw = false },
+        }
+        local visible = model.filter(sources, { language = "en", show_nsfw = true })
+        assert.are.same({ "1", "2" }, { visible[1].id, visible[2].id })
+
+        visible = model.filter(sources, { language = "en", show_nsfw = false })
+        assert.are.same({ "2" }, { visible[1].id })
+
+        visible = model.filter(sources, { language = "all", show_nsfw = true })
+        assert.are.equal(3, #visible)
+    end)
+
+    it("pins the last used source first without dropping others", function()
+        local model = require("modules/manga/ui/sources_model")
+        local ordered = model.order({
+            { id = "1", name = "One" },
+            { id = "2", name = "Two" },
+            { id = "3", name = "Three" },
+        }, 2)
+        assert.are.same({ "2", "1", "3" }, { ordered[1].id, ordered[2].id, ordered[3].id })
+    end)
+
+    it("derives display labels and detail lines safely", function()
+        local model = require("modules/manga/ui/sources_model")
+        assert.are.equal("MangaFire (EN)", model.label({ display_name = "MangaFire (EN)", name = "MangaFire" }))
+        assert.are.equal("Name", model.label({ name = "Name" }))
+        assert.are.equal("EN · NSFW", model.detail({ lang = "en", is_nsfw = true }))
+        assert.are.equal("Local", model.detail({ lang = "localsourcelang", is_nsfw = false }))
+    end)
+
+    it("scopes cover cache keys per server", function()
+        local covers = require("modules/manga/cache/covers")
+        local a = covers.scope({ base_url = "https://a.example", username = "zenos" })
+        local b = covers.scope({ base_url = "https://a.example", username = "zenos" })
+        local c = covers.scope({ base_url = "https://b.example", username = "zenos" })
+        assert.are.equal(a, b)
+        assert.are_not.equal(a, c)
+    end)
+
+    it("detects whether a manga server is configured", function()
+        _G.__ZEN_UI_PLUGIN = { config = { manga = { server = { base_url = "" } } } }
+        local Manga = require("modules/manga/init")
+        assert.is_false(Manga.isConfigured())
+        _G.__ZEN_UI_PLUGIN.config.manga.server.base_url = "https://suwayomi.example"
+        assert.is_true(Manga.isConfigured())
+    end)
+
+    it("turns a Cloudflare bypass error into an actionable hint", function()
+        local errors = require("modules/manga/ui/errors")
+        assert.are.equal(
+            "This source needs Cloudflare bypass on the Suwayomi server (enable FlareSolverr).",
+            errors.message({ kind = "graphql", message = "Cloudflare bypass currently disabled" }))
+        assert.are.equal("HTTP error 404",
+            errors.message({ kind = "graphql", message = "HTTP error 404" }))
+    end)
+
+    it("loads the Manga entry through the plain require path", function()
+        local Manga = require("modules/manga")
+        assert.is_function(Manga.open)
+        assert.is_function(Manga.openSettings)
+    end)
+end)
+
+describe("manga cover cache", function()
+    local root
+
+    before_each(function()
+        root = os.getenv("KO_HOME") .. "/manga-covers-test"
+        os.execute("rm -rf " .. root)
+        require("util").makePath(root)
+        ZenSpec.replace("datastorage", {
+            getDataDir = function() return root end,
+        })
+        ZenSpec.unload("modules/manga/cache/covers")
+    end)
+
+    after_each(function()
+        os.execute("rm -rf " .. root)
+    end)
+
+    local function write_file(path, content)
+        local file = assert(io.open(path, "wb"))
+        file:write(content)
+        file:close()
+        return path
+    end
+
+    it("downloads once, sniffs the extension, and reuses the cached file", function()
+        local covers = require("modules/manga/cache/covers")
+        local calls = 0
+        local client = {
+            download = function(_self, _url, destination)
+                calls = calls + 1
+                return write_file(destination, "\255\216\255\224\0\16JFIF")
+            end,
+        }
+        local server = { base_url = "https://a.example", username = "zenos", auth_mode = "basic_auth" }
+        local path, err = covers.get(client, server, "/api/v1/manga/1/thumbnail")
+        assert.is_nil(err)
+        assert.matches("%.jpg$", path)
+        assert.are.equal(path, covers.get(client, server, "/api/v1/manga/1/thumbnail"))
+        assert.are.equal(1, calls)
+    end)
+
+    it("rejects an AVIF cover instead of caching an undecodable image", function()
+        local covers = require("modules/manga/cache/covers")
+        local client = {
+            download = function(_self, _url, destination)
+                return write_file(destination, "\0\0\0\28ftypavif")
+            end,
+        }
+        local server = { base_url = "https://a.example", username = "zenos", auth_mode = "basic_auth" }
+        local path, err = covers.get(client, server, "/api/v1/manga/1/thumbnail")
+        assert.is_nil(path)
+        assert.are.equal("unsupported", err.kind)
+    end)
+end)

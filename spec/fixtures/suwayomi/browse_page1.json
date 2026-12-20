@@ -1,0 +1,37 @@
+{
+  "fetchSourceManga": {
+    "mangas": [
+      {
+        "id": 1,
+        "title": "One Piece",
+        "thumbnailUrl": "/api/v1/manga/1/thumbnail",
+        "author": "Eiichiro Oda",
+        "artist": "Eiichiro Oda",
+        "status": "ONGOING",
+        "genre": ["Action", "Adventure", "Comedy"],
+        "inLibrary": false
+      },
+      {
+        "id": 2,
+        "title": "Berserk",
+        "thumbnailUrl": "/api/v1/manga/2/thumbnail",
+        "author": "Kentaro Miura",
+        "artist": null,
+        "status": "COMPLETED",
+        "genre": ["Action", "Dark Fantasy"],
+        "inLibrary": true
+      },
+      {
+        "id": 3,
+        "title": "The Beginning After the End",
+        "thumbnailUrl": "/api/v1/manga/3/thumbnail",
+        "author": "TurtleMe",
+        "artist": "Fuyuki23",
+        "status": "ONGOING",
+        "genre": ["Fantasy", "Isekai"],
+        "inLibrary": false
+      }
+    ],
+    "hasNextPage": true
+  }
+}

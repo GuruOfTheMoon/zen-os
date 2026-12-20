@@ -5,10 +5,21 @@
 # Tunnel to expose it. Idempotent: safe to re-run (keeps the existing password).
 #
 #   sudo bash suwayomi-bootstrap.sh
+#   sudo bash suwayomi-bootstrap.sh --rotate-password   # generate a new API password
 #
 # Then: Cloudflare Zero Trust -> Networks -> Tunnels -> add public hostname
 #       suwayomi.<domain> -> http://localhost:4567
 set -euo pipefail
+
+ROTATE_PASSWORD="${ROTATE_PASSWORD:-0}"
+if [[ "${1:-}" == "--rotate-password" ]]; then
+    ROTATE_PASSWORD=1
+    shift
+fi
+if [[ $# -ne 0 ]]; then
+    echo "usage: $0 [--rotate-password]" >&2
+    exit 2
+fi
 
 INSTALL_DIR="${INSTALL_DIR:-/opt/suwayomi}"
 AUTH_USER="${AUTH_USER:-zenos}"
@@ -48,7 +59,10 @@ install -d -m 0755 "${INSTALL_DIR}"
 install -d -m 0755 "${INSTALL_DIR}/secrets"
 install -d -m 0755 "${INSTALL_DIR}/data"
 
-if [[ ! -s "${INSTALL_DIR}/secrets/suwayomi_password" ]]; then
+if [[ "${ROTATE_PASSWORD}" == "1" ]]; then
+    openssl rand -base64 48 | tr -d ':/+=\n' > "${INSTALL_DIR}/secrets/suwayomi_password"
+    echo "[+] rotated the API password"
+elif [[ ! -s "${INSTALL_DIR}/secrets/suwayomi_password" ]]; then
     openssl rand -base64 48 | tr -d ':/+=\n' > "${INSTALL_DIR}/secrets/suwayomi_password"
     echo "[+] generated a new API password"
 else
@@ -75,6 +89,18 @@ services:
       - "127.0.0.1:4567:4567"
     secrets:
       - suwayomi_password
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+  suwayomi-converter:
+    image: ghcr.io/suwayomi/suwayomi-converter:latest
+    container_name: suwayomi-converter
+    environment:
+      - TZ=${TZ_NAME}
+      - IDLE_TIMEOUT=60
     logging:
       driver: json-file
       options:
@@ -117,6 +143,21 @@ for _ in $(seq 1 90); do
     sleep 2
 done
 
+configure_avif_conversion() {
+    local response
+    response="$(curl -sS -u "${AUTH_USER}:${PASS}" -X POST http://127.0.0.1:4567/api/graphql \
+        -H 'Content-Type: application/json' \
+        --data-binary @- <<'JSON'
+{"query":"mutation { setSettings(input: {settings: {serveConversions: [{mimeType: \"image/avif\", target: \"http://suwayomi-converter:5678/?out=jpeg&format=(%22quality%22:85)\", callTimeout: \"PT60S\", connectTimeout: \"PT10S\"}]}}) { settings { serveConversions { mimeType target } } } }"}
+JSON
+)"
+    printf '%s\n' "${response}"
+    if grep -q '"errors"' <<<"${response}"; then
+        echo "warning: could not configure AVIF page conversion (see response above)" >&2
+        return 1
+    fi
+}
+
 echo
 case "${state}" in
     ok)    echo "================ Suwayomi is up ================" ;;
@@ -128,6 +169,10 @@ case "${state}" in
     *)     echo "========== Suwayomi did NOT answer yet =========="
            echo "check: docker compose -f ${INSTALL_DIR}/compose.yml logs --tail=100" ;;
 esac
+if [[ "${state}" == "ok" ]]; then
+    echo "[+] configuring AVIF page conversion (serveConversions -> suwayomi-converter)"
+    configure_avif_conversion || true
+fi
 echo " install dir : ${INSTALL_DIR}"
 echo " bind        : 127.0.0.1:4567 (loopback only)"
 echo " API user    : ${AUTH_USER}"

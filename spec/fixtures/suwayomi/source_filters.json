@@ -1,0 +1,107 @@
+{
+  "source": {
+    "id": "6084907896154116083",
+    "name": "MangaFire",
+    "lang": "en",
+    "filters": [
+      {
+        "__typename": "HeaderFilter",
+        "name": "Browse filters"
+      },
+      {
+        "__typename": "SelectFilter",
+        "name": "Status",
+        "values": ["", "Ongoing", "Completed", "Hiatus"],
+        "selectDefault": 2
+      },
+      {
+        "__typename": "TextFilter",
+        "name": "Author / Artist",
+        "textDefault": "One Piece"
+      },
+      {
+        "__typename": "CheckBoxFilter",
+        "name": "Safe",
+        "checkDefault": true
+      },
+      {
+        "__typename": "TriStateFilter",
+        "name": "Action",
+        "triDefault": "INCLUDE"
+      },
+      {
+        "__typename": "TriStateFilter",
+        "name": "Hentai",
+        "triDefault": "EXCLUDE"
+      },
+      {
+        "__typename": "TriStateFilter",
+        "name": "Drama",
+        "triDefault": "IGNORE"
+      },
+      {
+        "__typename": "SortFilter",
+        "name": "Sort by",
+        "values": ["Latest update", "Best match", "Title"],
+        "sortDefault": {
+          "index": 1,
+          "ascending": false
+        }
+      },
+      {
+        "__typename": "SeparatorFilter",
+        "name": ""
+      },
+      {
+        "__typename": "GroupFilter",
+        "name": "Genres",
+        "filters": [
+          {
+            "__typename": "TriStateFilter",
+            "name": "Adventure",
+            "triDefault": "INCLUDE"
+          },
+          {
+            "__typename": "GroupFilter",
+            "name": "Themes",
+            "filters": [
+              {
+                "__typename": "CheckBoxFilter",
+                "name": "Magic",
+                "checkDefault": false
+              },
+              {
+                "__typename": "TriStateFilter",
+                "name": "Isekai",
+                "triDefault": "IGNORE"
+              }
+            ]
+          },
+          {
+            "__typename": "SelectFilter",
+            "name": "Match mode",
+            "values": ["AND", "OR"],
+            "selectDefault": 1
+          }
+        ]
+      },
+      {
+        "__typename": "GroupFilter",
+        "name": "Tags",
+        "filters": [
+          {
+            "__typename": "GroupFilter",
+            "name": "0-9",
+            "filters": [
+              {
+                "__typename": "TriStateFilter",
+                "name": "1-Koma",
+                "triDefault": "IGNORE"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -134,7 +134,7 @@ local function apply_navbar()
         folder_path = "",
         folder_label = "",
         folder_icon = "tab_folder",
-        manga_action = "rakuyomi",
+        manga_action = "online",
         manga_folder = "",
         news_action = "quickrss",
         news_folder = "",
@@ -1283,6 +1283,20 @@ local function apply_navbar()
                 })
             end
             return opened
+        end
+
+        if config.manga_action == "online" then
+            local ok_manga, Manga = pcall(require, "modules/manga")
+            if ok_manga and type(Manga) == "table" and type(Manga.open) == "function" then
+                local ok_open, result = pcall(Manga.open)
+                if ok_open then return result end
+                logger.warn("online manga open failed:", tostring(result))
+            end
+            local InfoMessage = require("ui/widget/infomessage")
+            UIManager:show(InfoMessage:new{
+                text = _("Online manga is not available."),
+            })
+            return false
         end
 
         local Rakuyomi = getRakuyomi()

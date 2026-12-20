@@ -10,6 +10,7 @@ local utils          = require("modules/settings/zen_settings_utils")
 
 local lib_section      = require("modules/settings/sections/library_settings")
 local home_section = require("modules/settings/sections/library_settings/home_settings")
+local manga_section = require("modules/settings/sections/manga_settings")
 local interface_section = require("modules/settings/sections/interface_settings")
 local reader_section   = require("modules/settings/sections/reader_settings")
 local extras_section   = require("modules/settings/sections/extras_settings")
@@ -50,6 +51,7 @@ function M.build(plugin)
 
     local filebrowser_items    = lib_section.build(ctx)
     local home_item       = home_section.build(ctx)
+    local manga_items          = manga_section.build(ctx)
     local reader_items         = reader_section.build(ctx)
     local extras_items      = extras_section.build(ctx)
     local about_items     = about_section.build(ctx)
@@ -75,9 +77,16 @@ function M.build(plugin)
         _zen_settings_root = "library",
     }, icons.settings_library)
 
+    local manga_item = IconItem.decorate({
+        text = _("Manga"),
+        sub_item_table = manga_items,
+        _zen_settings_root = "manga",
+    }, icons.reading)
+
     local root_items = {
         home_item,
         library_item,
+        manga_item,
         IconItem.decorate({ text = _("Reader"), sub_item_table = reader_items }, icons.settings_reader),
         interface_item,
         IconItem.decorate({ text = _("General"), sub_item_table = general_items }, icons.settings),

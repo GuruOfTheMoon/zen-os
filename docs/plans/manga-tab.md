@@ -1,6 +1,6 @@
 # ZenOS Manga Tab — Implementation Plan
 
-**Status:** Approved — M0 complete (server live-validated), M1 next
+**Status:** Approved — M0–M2 complete (server live-validated, Manga tab + browse + filters/sort/search implemented), M3 next
 **Target:** Kindle Basic (11th gen, 2024) — 6", 1072×1448 e-ink, touch-only
 **Backend:** self-hosted Suwayomi-Server, reached over the LAN
 **Deliverable:** a new **Manga** navbar tab that opens an online manga browser with browse → search → detail → read → favorite → (later) download, modelled on Usagi
@@ -125,9 +125,9 @@ Transport: `POST {base}/api/graphql` with `{"query": …, "variables": {…}}`; 
 | Need | Operation |
 |---|---|
 | Source list | `query { sources { nodes { id name lang displayName iconUrl supportsLatest isConfigurable isNsfw } } }` |
-| Per-source filters | `query { source(id: …) { filters { … } } }` → union of `HeaderFilter`, `SeparatorFilter`, `SelectFilter{name,values,default}`, `TextFilter{name,default}`, `CheckBoxFilter{name,default}`, `TriStateFilter{name,default}`, `SortFilter{name,values,default{index,ascending}}`, `GroupFilter` |
+| Per-source filters | `query { source(id: …) { filters { … } } }` → union of `HeaderFilter`, `SeparatorFilter`, `SelectFilter{name,values,default}`, `TextFilter{name,default}`, `CheckBoxFilter{name,default}`, `TriStateFilter{name,default}`, `SortFilter{name,values,default{index,ascending}}`, `GroupFilter{name,filters{…}}`. Alias each variant's `default` field (`selectDefault`, `textDefault`, …) or GraphQL rejects the document as conflicting. Trees can nest 3 levels (`Tags → letter → leaves`) and are large (~6k Atsumaru, ~9k Comick entries). |
 | Browse / search | `mutation { fetchSourceManga(input: { source, type: POPULAR|LATEST|SEARCH, page, query, filters }) { mangas { id title thumbnailUrl author artist status genre inLibrary } hasNextPage } }` |
-| Apply filters | `filters: [{position: Int!, selectState: Int, textState: String, checkBoxState: Boolean, triState: TriState, sortState: {index, ascending}, groupChange: {…}}]` — position is the filter's index in the source's filter list |
+| Apply filters | `filters: [{position: Int!, selectState: Int, textState: String, checkBoxState: Boolean, triState: TriState, sortState: {index, ascending}, groupChange: {…}}]` — position is the **0-based** index in the source's filter list; nested changes wrap `{position, groupChange={position, …}}`. **Only `SEARCH` applies filters** (see note below). |
 | Series details | `query { manga(id: …) { id title author artist description genre status thumbnailUrl sourceId realUrl inLibrary } }` |
 | Chapters | `mutation { fetchChapters(input: { mangaId }) { chapters { id url name chapterNumber scanlator uploadDate sourceOrder pageCount isRead lastPageRead isBookmarked isDownloaded } } }` — **no `user` sub-object in this version**, and `pageCount = -1` until pages have been fetched once |
 | Page URLs | `mutation { fetchChapterPages(input: { chapterId, format }) { pages chapter { id pageCount } } }` → `pages = ["/api/v1/manga/{mangaId}/chapter/{index}/page/{n}"]`; `format` is echoed into the URL but **does not convert** unless a converter is configured server-side |
@@ -136,6 +136,13 @@ Transport: `POST {base}/api/graphql` with `{"query": …, "variables": {…}}`; 
 | Read state | `mutation { updateChapter(input: { id, patch: { isRead, lastPageRead } }) { chapter { id isRead lastPageRead } } }` — verified round trip |
 
 Introspection is partially locked down: `__Type.fields` is rejected ("not asking for introspection in good faith"), input fields/enums/union members are readable, and requests are capped at 500 fields. Record findings in `spec/fixtures/suwayomi/` rather than relying on full introspection.
+
+### 6.0 Filter/search behaviour verified live (2026-12-20)
+
+- In v2.4.2373 `fetchSourceManga` applies `filters` only for `type: SEARCH`; `POPULAR` and `LATEST` silently ignore them. The client therefore uses `POPULAR`/`LATEST` only while no filter/sort/search is active, and `SEARCH` (with `query: ""` for filter-only browsing) otherwise.
+- Filter positions are 0-based in `source(id){filters}` order. `filters_model` keeps 1-based Lua paths for UI navigation and subtracts 1 at serialization.
+- A `SelectFilter` sort control (Atsumaru "Sort By", MangaFire "Sort by") is treated as sort, not as an active filter chip; `SortFilter` (Comick, updated MangaFire) adds an ascending toggle.
+- Extensions must be current: MangaFire **1.6.41** returned HTTP 404 for popular/latest/search; **1.6.44** works. Atsumaru **1.6.30** has the expanded Genres/Tags filter tree. Comick 1.6.9 `SEARCH` still requires FlareSolverr (`Cloudflare bypass currently disabled`).
 
 ### 6.1 M0 live validation results (2026-12-12)
 

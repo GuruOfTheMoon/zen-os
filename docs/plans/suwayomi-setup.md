@@ -35,6 +35,10 @@ scp deploy/suwayomi-bootstrap.sh <user>@<server>:/tmp/
 ssh <user>@<server> 'sudo bash /tmp/suwayomi-bootstrap.sh'
 ```
 
+Add `--rotate-password` to generate a new basic-auth password at the same time
+(the script prints the new password; update the workstation's
+`.secrets/suwayomi.env` afterwards).
+
 Then do the Cloudflare Tunnel steps in §2 and hand the agent the base URL plus
 the printed credentials.
 
@@ -76,6 +80,14 @@ services:
       - suwayomi_password
     restart: unless-stopped
 
+  suwayomi-converter:
+    image: ghcr.io/suwayomi/suwayomi-converter:latest
+    container_name: suwayomi-converter
+    environment:
+      - TZ=Europe/Berlin
+      - IDLE_TIMEOUT=60
+    restart: unless-stopped
+
 secrets:
   suwayomi_password:
     file: ./suwayomi_password.txt
@@ -105,6 +117,9 @@ cd ~/suwayomi && docker compose up -d && docker compose logs -f suwayomi
 
 First start pulls the image and unpacks the bundled Chromium (KCEF), so give it a
 minute and expect a few hundred MB in `data/`.
+
+`suwayomi-converter` is the official image used for AVIF → JPEG conversion; see
+§3b. The bootstrap script in §0b starts it and configures Suwayomi to use it.
 
 > **Env vars override the WebUI on every start.** Set them here once; later
 > changes you make in the WebUI for those same keys will be reset on restart.
@@ -184,6 +199,40 @@ Cloudflare 403/challenge page means Bot Fight Mode is interfering (§6).
 
 Open `https://suwayomi.example.com` in a browser → basic-auth prompt → WebUI.
 
+## 3b. AVIF page conversion (Atsumaru)
+
+KOReader has no AVIF decoder, and Atsumaru serves page images as `image/avif`.
+Suwayomi can post-process served pages through a remote HTTP converter; the
+bootstrap script starts the official `suwayomi-converter` container and points
+`serveConversions` at it:
+
+```graphql
+mutation {
+  setSettings(input: {settings: {serveConversions: [{
+    mimeType: "image/avif",
+    target: "http://suwayomi-converter:5678/?out=jpeg&format=(%22quality%22:85)",
+    callTimeout: "PT60S",
+    connectTimeout: "PT10S"
+  }]}}) { settings { serveConversions { mimeType target } } }
+}
+```
+
+`SERVE_CONVERSIONS` is not read from the container environment in
+Suwayomi-Server v2.4.2373, so the setting must be written through GraphQL (the
+bootstrap does this after the API answers). To apply it to an already-running
+server, add the `suwayomi-converter` service from §1, run
+`docker compose up -d`, then run the mutation above against
+`http://127.0.0.1:4567/api/graphql`.
+
+Verify with an Atsumaru page: the response should now have
+`Content-Type: image/jpeg` instead of `image/avif`.
+
+**Cover limitation:** Suwayomi applies `serveConversions` to page images, not to
+`/api/v1/manga/{id}/thumbnail`. Atsumaru covers will remain AVIF (and KOReader
+cannot decode them) even with the converter running. Cover support needs a
+reverse proxy in front of Suwayomi (or a client-side placeholder/fallback);
+it is not covered by the converter service alone.
+
 ## 4. Install the Keiyoushi extensions
 
 > ⚠️ The old JSON index (`…/repo/index.min.json`) is now a two-entry stub.
@@ -206,6 +255,37 @@ In the WebUI:
    *Popular* / *Latest* / *Search* return results.
 
 If a source returns a Cloudflare challenge: enable FlareSolverr (below) and retry.
+
+### Keeping extensions current
+
+Extension fixes matter: on 2026-12-20 MangaFire **1.6.41** returned HTTP 404 for
+popular, latest and search; updating to **1.6.44** fixed all three. Atsumaru
+**1.6.29 → 1.6.30** brought the expanded Genres/Tags filter tree. Current
+installed set: MangaFire 1.6.44, Atsumaru 1.6.30, Comick (Unoriginal) 1.6.9.
+
+Refresh the catalogue, then update installed extensions through the API:
+
+```bash
+set -a; . .secrets/suwayomi.env; set +a
+
+# 1. refresh the Keiyoushi store metadata
+printf '%s' '{"query":"mutation { fetchExtensions(input:{}) { extensionStores { name } } }"}' \
+  | ./spec/tools/suwayomi_gql.py
+
+# 2. update an installed extension by package name
+printf '%s' '{"query":"mutation { updateExtension(input:{id:\"eu.kanade.tachiyomi.extension.all.mangafire\", patch:{update:true}}) { extension { pkgName versionName } } }"}' \
+  | ./spec/tools/suwayomi_gql.py
+```
+
+If `updateExtension` says "update information missing. Refetch the extensions",
+run step 1 and retry. Source ids stay stable across extension updates; filter
+definitions may change, so reopen the filter sheet after an update.
+
+**Comick search/filter:** Comick's `SEARCH` (including filter-only browsing)
+needs Cloudflare bypass. With the current server (`flareSolverrEnabled=false`)
+it fails with `Cloudflare bypass currently disabled`; `POPULAR` still works, and
+ZenOS shows an actionable hint. Add the FlareSolverr service below and enable it
+to use Comick search/filters.
 
 ### Optional: FlareSolverr (only when needed)
 
@@ -235,6 +315,7 @@ then set `FLARESOLVERR_ENABLED=true` and
 | Gotcha | What to do |
 |---|---|
 | **Cloudflare Access** on this hostname | Don't. The Kindle can't do browser SSO. Keep Access off, or use a Service Token (ZenOS v1 doesn't send `CF-Access-*` headers). |
+| **Browser Integrity Check** (error 1010) | First send a descriptive `User-Agent` (e.g. `ZenOS/0.1 (KOReader)`). Live test: a default Python UA got error 1010 while that UA got HTTP 200. If the client cannot set one, add a Configuration Rule for `suwayomi.<domain>` and set Browser Integrity Check to Off. |
 | **Bot Fight Mode / Super Bot Fight** | If `/api/graphql` returns a challenge page, disable it for this hostname (Security → WAF → custom rule: skip for `suwayomi.<domain>`). |
 | 100 s edge timeout | Only affects single long requests; chapter images are small and server-side downloads happen on your box. |
 | Cached GETs | Cloudflare caching of cover/page images is fine (and helps over mobile data). |

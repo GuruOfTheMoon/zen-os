@@ -1,0 +1,36 @@
+{
+  "sources": {
+    "nodes": [
+      {
+        "id": "6084907896154116083",
+        "name": "MangaFire",
+        "lang": "en",
+        "displayName": "MangaFire (EN)",
+        "iconUrl": "/api/v1/source/6084907896154116083/icon",
+        "supportsLatest": true,
+        "isConfigurable": false,
+        "isNsfw": true
+      },
+      {
+        "id": "2327480808438768017",
+        "name": "Atsumaru",
+        "lang": "en",
+        "displayName": "Atsumaru",
+        "iconUrl": "/api/v1/source/2327480808438768017/icon",
+        "supportsLatest": true,
+        "isConfigurable": false,
+        "isNsfw": true
+      },
+      {
+        "id": "comick",
+        "name": "Comick",
+        "lang": "all",
+        "displayName": "Comick (Unoriginal)",
+        "iconUrl": "",
+        "supportsLatest": false,
+        "isConfigurable": true,
+        "isNsfw": false
+      }
+    ]
+  }
+}
