@@ -12,7 +12,10 @@ The built-in **Manga** tab turns ZenOS into a client for your own
 [Suwayomi-Server](https://github.com/Suwayomi/Suwayomi-Server). Browse the
 sources and extensions you installed on that server, read paged or as a long
 strip, keep a local favorites library, and download chapters as CBZ books that
-open in the normal Library — online or offline.
+open in the normal Library — online or offline. Series you read online also
+appear automatically in the normal **Library** (under **Manga**), in **Home's
+recent row**, and in **Continue**, so you can pick them up without opening the
+Manga tab first.
 
 ZenOS does not host, bundle, or vouch for any manga source. Suwayomi runs the
 Mihon/Keiyoushi extensions on your server; you choose what to install there.
@@ -102,9 +105,11 @@ reader closes online.
 The reader opens at your saved position, including exact long-strip offsets.
 
 - **Paged**: fit width with vertical panning for tall pages, or **Fit page** to
-  see a whole page. With **Right to left**, tap the left side for the next
-  page; with **Left to right**, the right side. The middle toggles the HUD;
-  hardware Back closes.
+  see a whole page. **Fit page** is the default so the whole page is visible on
+  6" screens; choose **Fit width** if you prefer edge-to-edge pages and
+  vertical panning for tall ones. With **Right to left**, tap the left side for
+  the next page; with **Left to right**, the right side. The middle toggles
+  the HUD; hardware Back closes.
 - **Long strip**: drag/scroll vertically, fit width, with lazy sliced
   rendering. Tap the left or right side to move one screen; the middle toggles
   the HUD.
@@ -130,6 +135,12 @@ Tap the download indicator beside a chapter (or use the chapter list's
 - Pages download in a child process so the UI stays responsive. Each chapter is
   packed as a stored (uncompressed) **CBZ** with `ComicInfo.xml` and saved to
   your **Downloads folder** — `<library>/Manga` by default.
+- Series you read online (favorites and in-progress series, even without
+  downloading) are listed as virtual books in the same **Library › Manga**
+  folder. They use the series cover, author, genres and reading progress; tap
+  one to open its Manga details and **Continue**. The series also appears in
+  Home's recent row and the **Continue** tab while it is the newest thing you
+  read.
 - Finished CBZs appear in the normal **Library** under the Manga folder and can
   be read there with KOReader's standard CBZ reader. In the Manga tab,
   **Downloads** lists queued, active, failed, and finished chapters; tap a
@@ -155,7 +166,7 @@ interaction, not a separate library sync.
 | Server language | Filters the source picker by language. |
 | Show NSFW sources | Hides or shows sources marked NSFW. |
 | Push read state | Sends read/unread and page progress to Suwayomi when online; queued changes remain local while off. |
-| Reading mode, direction, Fit mode, Auto-advance chapters | Global reader defaults for series without their own override. |
+| Reading mode, direction, Fit mode, Auto-advance chapters | Global reader defaults for series without their own override. Fit mode defaults to **Fit page**; **Fit width** keeps vertical panning for tall pages. |
 | Preload pages (paged) | How many upcoming pages the paged reader preloads after a page turn: **Off**, **1**, **2** (default), or **3**. Long-strip prefetch is independent. |
 | Cover cache limit | Maximum on-disk cover cache size: **20**, **40** (default), **80**, or **160 MB**. Least-recently-used covers are evicted; the newest cover is kept. |
 | Page cache limit | Maximum on-disk page cache size across all servers: **100**, **200** (default), **400**, or **800 MB**. The chapter being read and the newest data are kept. |
@@ -192,8 +203,11 @@ version.
 **This image format is not supported by KOReader.** Raw AVIF pages cannot be
 decoded by KOReader. Suwayomi normally converts pages to JPEG/WebP; if a source
 still sends AVIF, install the server's image conversion/serve conversions
-setting or use a JPEG source. Atsumaru covers are AVIF and show placeholders;
-chapter pages from Atsumaru work because the server converts them.
+setting or use a JPEG source. Atsumaru covers are AVIF and show placeholders
+until the server's cover proxy is running: re-run `deploy/suwayomi-bootstrap.sh`
+on the server (see [Suwayomi setup §3c](plans/suwayomi-setup.md)) so thumbnail
+requests return `image/jpeg`; chapter pages from Atsumaru already work because
+Suwayomi's page converter handles them.
 
 **A download stays at "Starting…" or is marked interrupted.** Check that the
 device has free space and that the server is reachable. Tap the row to retry.
@@ -221,6 +235,13 @@ the old server remains as an untracked book in the library until you delete it.
 - No extension management in ZenOS; install sources in Suwayomi's web UI.
 - No Suwayomi library mirror: favorites and downloads live in ZenOS, while
   only read state is pushed to the server.
+- Online series in the regular Library are virtual entries (no file on disk)
+  and live under the Manga downloads folder. Changing that folder changes their
+  paths. Unfavoriting a read series keeps it in the Library/Continue;
+  long-press → **Remove from library** removes the entry and its Manga reading
+  progress.
+- Atsumaru (AVIF) covers need the server cover proxy from
+  `deploy/suwayomi-bootstrap.sh`; without it they fall back to placeholders.
 - No background retry for pending read-state pushes or interrupted downloads.
 - Long-strip rendering assumes portrait orientation; rotation recalculates
   tiles on reopen. Very tall WebP images over 16383 px cannot be decoded.

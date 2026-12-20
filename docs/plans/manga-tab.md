@@ -1,6 +1,6 @@
 # ZenOS Manga Tab — Implementation Plan
 
-**Status:** Delivered — M0–M7 complete (server live-validated; Manga tab, browse + filters/sort/search, series detail, grouped chapter list, favorites library, read-state push, paged RTL reader, long-strip reader, per-series reader settings, download queue + CBZ library export + offline reading, settings/cache limits, per-source preferences, DE translations, docs and smoke/golden capture implemented)
+**Status:** Delivered — M0–M7 complete, plus the 2026-12-20 follow-up (Fit page default, 2-row browse grid on 1072×1448, online/in-progress series in Library/Home/Continue, server AVIF cover proxy) — server live-validated for M0–M7; Manga tab, browse + filters/sort/search, series detail, grouped chapter list, favorites library, read-state push, paged RTL reader, long-strip reader, per-series reader settings, download queue + CBZ library export + offline reading, settings/cache limits, per-source preferences, DE translations, docs and smoke/golden capture implemented
 **Target:** Kindle Basic (11th gen, 2024) — 6", 1072×1448 e-ink, touch-only
 **Backend:** self-hosted Suwayomi-Server, reached over the LAN
 **Deliverable:** a new **Manga** navbar tab that opens an online manga browser with browse → search → detail → read → favorite → download → read offline, modelled on Usagi
@@ -263,10 +263,14 @@ _M4 delivered:_ paged RTL reader: fit-width pages with vertical panning for tall
 
 _M5 delivered:_ long-strip continuous scrolling with native-row-aligned sliced rendering (fit-width, native page LRU + tile pruning, 16 MP native guard), exact display-offset resume stored locally for every chapter and shown as in-progress/Continue even on page 0, end-of-chapter prompt or auto-advance at the bottom, a HUD gear menu for per-series mode/direction/fit/auto-advance with Reset, global defaults in Zen Settings › Manga, and paged/horizontal mode switching that preserves the chapter and page. Fit mode is paged-only; strip is always fit-width.
 
+_Follow-up (2026-12-20):_ paged mode now defaults to **Fit page** (whole page visible; 1400×2100 → 965×1448 on the Kindle), with Fit width still selectable; per-series overrides are unchanged.
+
 ### 8.6 Favorites library
 Local grid reusing library cover tiles: title, unread count badge, source badge, "continue" marker. Sort: recently read / recently added / title. Reachable from the source picker header.
 
 _M3 delivered:_ 3-column grid (2 rows when they fit, else 1) with cover + title + source label and an empty state, reachable from the source picker's `Favorites` footer button; opens detail and refreshes on return. Unread/continue badges and alternate sorts remain future polish.
+
+_Follow-up (2026-12-20):_ the browse grid now fits **2 rows × 3 columns** on the 1072×1448 Kindle (6 items; cell 294×441, chips 266×399) via `modules/manga/ui/grid_layout.lua`; 800×600 keeps the legacy 1-row layout so its golden is unchanged.
 
 ### 8.7 Settings (Zen Settings › Manga)
 Server URL, auth mode + user/password (+ "Test connection"), language preference, NSFW visibility, default reading mode/direction, preload count, cover cache size, page cache size, downloads folder (M6), push read state on/off, "clear caches".
@@ -276,6 +280,10 @@ _M5 delivered:_ global defaults for reading mode, direction, Fit mode and auto-a
 _M6 delivered:_ `Downloads folder` (empty = `<library>/Manga`; shown when set) and `Clear page cache` (removes cached page extractions, never CBZs). Preload count, cover cache size and a page-cache size limit remain for M7 polish.
 
 _M7 delivered:_ 19 items: `Preload pages (paged)` (Off/1/2/3, default 2), `Cover cache limit` (20/40/80/160 MB, default 40), `Page cache limit` (100/200/400/800 MB, default 200), `Push read state`, and `Clear cover cache` alongside `Clear page cache`. Limits apply and prune immediately when changed; cache hits refresh LRU times; the open chapter and newest cover are never evicted.
+
+### 8.8 Regular Library, Home and Continue integration
+
+_Follow-up (2026-12-20):_ a built-in `modules/manga/book_source.lua` registers with `common/book_sources.lua`, so favorites and in-progress/read series appear as virtual books in the normal **Library › Manga** folder, in **Home's recent/featured row**, and in the **Continue** tab. Series are auto-added with `manga_library.favorite = 0` when read; unfavoriting a read series keeps it in Library/Continue, unfavoriting an unread series deletes it, and the long-press menu offers Open series / Remove from history / Remove from library. Paths are stable ID-based virtual `.cbz` entries (no file on disk); covers reuse the Manga cover cache. The server-side AVIF cover proxy is in [suwayomi-setup.md](suwayomi-setup.md) §3c.
 
 ## 9. Data model (`manga.sqlite3`, under the settings dir)
 
@@ -294,6 +302,7 @@ CREATE TABLE manga_library (
   added_at     INTEGER NOT NULL,
   last_chapter_id TEXT, last_read_at INTEGER,
   chapters_total INTEGER, chapters_read INTEGER,
+  favorite     INTEGER NOT NULL DEFAULT 1, -- 1 = favorite, 0 = read/in-progress only
   UNIQUE(source_id, manga_id)
 );
 CREATE TABLE manga_progress (
