@@ -85,7 +85,7 @@ function M.set(library_id, chapter_id, page, page_count, completed)
     if page_count_value and page_count_value < 0 then page_count_value = nil end
     local read_at = os.time()
     local ok, err = db.withDB(function(conn)
-        return db.run(conn, [[
+        local wrote, write_err = db.run(conn, [[
 INSERT INTO manga_progress (library_id, chapter_id, page, page_count, completed, read_at)
 VALUES (?, ?, ?, ?, ?, ?)
 ON CONFLICT(library_id, chapter_id) DO UPDATE SET
@@ -94,9 +94,52 @@ ON CONFLICT(library_id, chapter_id) DO UPDATE SET
     completed = excluded.completed,
     read_at = excluded.read_at
 ]], lid, cid, page_value, page_count_value, as_flag(completed) or 0, read_at)
+        if not wrote then return nil, write_err end
+        -- Read progress is also library history: the Manga book source and
+        -- Continue/Home read last_read_at, and chapters_read feeds status().
+        local updated, update_err = db.run(conn, [[
+UPDATE manga_library
+SET last_read_at = ?,
+    chapters_read = (
+        SELECT COUNT(*) FROM manga_progress
+        WHERE library_id = manga_library.id AND completed = 1
+    )
+WHERE id = ?
+]], read_at, lid)
+        if not updated then return nil, update_err end
+        return true
     end)
     if not ok then return nil, err end
     return true
+end
+
+-- Summary of one library row's saved progress: the newest chapter row and
+-- how many chapters are marked read. Used by the Manga book source's status()
+-- and history() without exposing the progress table to the UI.
+function M.summary(library_id)
+    local lid = as_library_id(library_id)
+    if not lid then return nil, "invalid library id" end
+    local result, err = db.withDB(function(conn)
+        local latest_rows, latest_err = db.query(conn, [[
+SELECT library_id, chapter_id, page, page_count, completed, read_at
+FROM manga_progress
+WHERE library_id = ?
+ORDER BY read_at DESC, rowid DESC
+LIMIT 1
+]], lid)
+        if not latest_rows then return nil, latest_err end
+        local count_rows, count_err = db.query(conn, [[
+SELECT COUNT(*) AS completed FROM manga_progress
+WHERE library_id = ? AND completed = 1
+]], lid)
+        if not count_rows then return nil, count_err end
+        return {
+            latest = latest_rows[1] and row_to_progress(latest_rows[1]) or nil,
+            chapters_read = count_rows[1] and tonumber(count_rows[1].completed) or 0,
+        }, nil
+    end)
+    if not result then return nil, err end
+    return result
 end
 
 -- Queues a read-state change to push to the server later. Re-enqueueing the

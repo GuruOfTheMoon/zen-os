@@ -140,7 +140,7 @@ describe("manga store", function()
                 "id", "source_id", "manga_id", "title", "author", "artist",
                 "description", "status", "genres", "cover_path", "thumbnail_url",
                 "added_at", "last_chapter_id", "last_read_at", "chapters_total",
-                "chapters_read",
+                "chapters_read", "favorite",
             },
             manga_progress = {
                 "library_id", "chapter_id", "page", "page_count", "completed", "read_at",
@@ -183,6 +183,7 @@ describe("manga store", function()
         assert.are.equal("TEXT", library_types.title)
         assert.are.equal("TEXT", library_types.genres)
         assert.are.equal("INTEGER", library_types.added_at)
+        assert.are.equal("INTEGER", library_types.favorite)
         local progress_types = types_of(conn, "manga_progress")
         assert.are.equal("INTEGER", progress_types.library_id)
         assert.are.equal("TEXT", progress_types.chapter_id)
@@ -492,11 +493,13 @@ WHERE source_id = ?
             author = "Oda", artist = "Oda", description = "Pirates",
             status = "ONGOING", genres = { "Action", "Adventure" },
             thumbnail_url = "https://img/1.jpg", added_at = 1000,
+            favorite = true,
         }, library.get(id1))
         local raw = db.withDB(function(conn)
-            return db.query(conn, "SELECT genres FROM manga_library WHERE id = ?", id1)
+            return db.query(conn, "SELECT genres, favorite FROM manga_library WHERE id = ?", id1)
         end)
         assert.are.equal('["Action","Adventure"]', raw[1].genres)
+        assert.are.equal(1, raw[1].favorite)
         assert.is_true(library.is_favorite("src", "m1"))
         assert.is_false(library.is_favorite("src", "other"))
         assert.is_false(library.is_favorite(nil, "m1"))
@@ -541,6 +544,160 @@ WHERE source_id = ?
         assert.is_nil(library.get(id1))
         assert.are.equal(1, #library.list())
         assert.is_true(library.remove("src", "m1"))
+    end)
+
+    it("auto-adds read series without favoriting and lists them with favorites", function()
+        local fav_id = library.add({
+            source_id = "s", manga_id = "m1", title = "Favorite",
+            description = "Pirates", author = "Oda", added_at = 1000,
+        })
+        local read_row, touch_err = library.touch({
+            source_id = "s", manga_id = "m2", title = "Reading",
+            author = "A", artist = "B", description = "Read online",
+            status = "ONGOING", genres = { "Action" },
+            thumbnail_url = "https://img/2.jpg",
+            added_at = 2000, last_read_at = 3000, chapters_total = 100,
+        })
+        assert.is_nil(touch_err)
+        assert.are.equal("Reading", read_row.title)
+        assert.are.equal(false, read_row.favorite)
+        assert.are.equal(3000, read_row.last_read_at)
+        assert.are.equal(100, read_row.chapters_total)
+        assert.are.same({ "Action" }, read_row.genres)
+        assert.are.equal(fav_id, library.get(fav_id).id)
+
+        -- Favorites stay favorites-only; list_all adds in-progress series.
+        local favorites = library.list()
+        assert.are.equal(1, #favorites)
+        assert.are.equal(fav_id, favorites[1].id)
+        assert.is_true(favorites[1].favorite)
+        assert.is_false(library.is_favorite("s", "m2"))
+        local all = library.list_all()
+        assert.are.equal(2, #all)
+        assert.are.equal("m2", all[1].manga_id)
+        assert.are.equal(false, all[1].favorite)
+        assert.are.equal("m1", all[2].manga_id)
+        assert.are.equal(true, all[2].favorite)
+
+        -- Touching an existing favorite keeps its flag and metadata, filling
+        -- only empty fields and growing chapters_total.
+        local touched = assert(library.touch({
+            source_id = "s", manga_id = "m1",
+            title = "Ignored title", author = "Other author",
+            artist = "Artist", description = "New description",
+            status = "ONGOING", genres = { "Drama" },
+            thumbnail_url = "https://img/1.jpg",
+            last_read_at = 4000, chapters_total = 80,
+        }))
+        assert.are.equal("Favorite", touched.title)
+        assert.are.equal("Oda", touched.author)
+        assert.are.equal("Artist", touched.artist)
+        assert.are.equal("Pirates", touched.description)
+        assert.are.equal("ONGOING", touched.status)
+        assert.are.same({ "Drama" }, touched.genres)
+        assert.are.equal("https://img/1.jpg", touched.thumbnail_url)
+        assert.are.equal(true, touched.favorite)
+        assert.are.equal(4000, touched.last_read_at)
+        assert.are.equal(80, touched.chapters_total)
+        assert.are.equal(80, assert(library.touch({
+            source_id = "s", manga_id = "m1", title = "Favorite",
+            last_read_at = 4100, chapters_total = 50,
+        })).chapters_total)
+
+        -- Favoriting an auto-added series keeps its progress/history.
+        assert.is_true(library.set_favorite("s", "m2", true))
+        assert.is_true(library.is_favorite("s", "m2"))
+        local favorited = library.get_by_manga("s", "m2")
+        assert.is_true(favorited.favorite)
+        assert.are.equal(3000, favorited.last_read_at)
+        assert.are.equal(2, #library.list())
+
+        -- Reading progress keeps the history time moving.
+        assert.is_true(progress.set(read_row.id, "ch1", 5, 10, false))
+        assert.is_true(library.get(read_row.id).last_read_at >= 3000)
+        assert.is_not_nil(progress.get(read_row.id, "ch1"))
+
+        -- Unfavoriting a read series keeps the row and progress (Continue),
+        -- but takes it out of Favorites.
+        assert.is_true(library.set_favorite("s", "m2", false))
+        assert.is_false(library.is_favorite("s", "m2"))
+        assert.are.equal(1, #library.list())
+        local kept = library.get_by_manga("s", "m2")
+        assert.is_not_nil(kept)
+        assert.are.equal(false, kept.favorite)
+        assert.is_not_nil(progress.get(read_row.id, "ch1"))
+        assert.are.equal(2, #library.list_all())
+
+        -- Unfavoriting a series that was never read removes its row.
+        local unread_id = library.add({ source_id = "s", manga_id = "m3", title = "Unread" })
+        assert.is_not_nil(library.get(unread_id))
+        assert.is_true(library.set_favorite("s", "m3", false))
+        assert.is_nil(library.get(unread_id))
+        assert.is_nil(library.get_by_manga("s", "m3"))
+        assert.are.equal(2, #library.list_all())
+
+        -- An unfavorited row with no read state is not listed either (e.g.
+        -- left behind by an older schema or a manual edit).
+        db.withDB(function(conn)
+            return db.run(conn, [[
+INSERT INTO manga_library (source_id, manga_id, title, added_at, favorite)
+VALUES ('s', 'stray', 'Stray', 500, 0)
+]])
+        end)
+        assert.is_not_nil(library.get_by_manga("s", "stray"))
+        local listed = library.list_all()
+        assert.are.equal(2, #listed)
+        for _i, row in ipairs(listed) do
+            assert.is_true(row.favorite or row.last_read_at ~= nil)
+        end
+
+        -- Invalid set_favorite input and missing rows.
+        local ok, err = library.set_favorite("s", "m2", "maybe")
+        assert.is_nil(ok)
+        assert.matches("favorite must be a boolean", err)
+        ok, err = library.set_favorite(nil, "m2", false)
+        assert.is_nil(ok)
+        assert.matches("source_id and manga_id are required", err)
+        ok, err = library.set_favorite("s", "missing", true)
+        assert.is_nil(ok)
+        assert.matches("not in the library", err)
+        assert.is_true(library.set_favorite("s", "missing", false))
+        ok, err = library.touch("nope")
+        assert.is_nil(ok)
+        assert.matches("must be a table", err)
+    end)
+
+    it("updates library history and read counts when progress changes", function()
+        local lib_id = library.add({ source_id = "s", manga_id = "m", title = "T" })
+        assert.is_nil(library.get(lib_id).last_read_at)
+        local before = os.time()
+        assert.is_true(progress.set(lib_id, "ch1", 2, 10, false))
+        local after = os.time()
+        local row = library.get(lib_id)
+        assert.is_true(row.last_read_at >= before and row.last_read_at <= after)
+        assert.are.equal(0, row.chapters_read)
+        local summary = assert(progress.summary(lib_id))
+        assert.are.equal(0, summary.chapters_read)
+        assert.are.equal("ch1", summary.latest.chapter_id)
+        assert.are.equal(2, summary.latest.page)
+        assert.is_false(summary.latest.completed)
+
+        assert.is_true(progress.set(lib_id, "ch1", 10, 10, true))
+        assert.are.equal(1, library.get(lib_id).chapters_read)
+        assert.is_true(progress.set(lib_id, "ch2", 1, 8, false))
+        row = library.get(lib_id)
+        assert.are.equal(1, row.chapters_read)
+        summary = assert(progress.summary(lib_id))
+        assert.are.equal(1, summary.chapters_read)
+        assert.are.equal("ch2", summary.latest.chapter_id)
+        assert.are.equal(1, summary.latest.page)
+
+        local missing, missing_err = progress.summary("bad")
+        assert.is_nil(missing)
+        assert.matches("invalid library id", missing_err)
+        local empty = assert(progress.summary(9999))
+        assert.is_nil(empty.latest)
+        assert.are.equal(0, empty.chapters_read)
     end)
 
     it("rejects malformed favorite input and survives corrupt stored genres", function()
@@ -720,7 +877,7 @@ WHERE source_id = ?
 
     it("resolves per-series reader settings against defaults", function()
         local defaults = {
-            mode = "paged", direction = "rtl", fit = "width", auto_advance = false,
+            mode = "paged", direction = "rtl", fit = "page", auto_advance = false,
         }
         local settings, custom, err = reader_settings.resolve("s1", "m1", defaults)
         assert.is_nil(err)
@@ -749,7 +906,7 @@ WHERE source_id = ?
         }))
         local normalized = reader_settings.get("s2", "m2")
         assert.are.same({
-            mode = "paged", direction = "rtl", fit = "width", auto_advance = false,
+            mode = "paged", direction = "rtl", fit = "page", auto_advance = false,
         }, {
             mode = normalized.mode, direction = normalized.direction,
             fit = normalized.fit, auto_advance = normalized.auto_advance,
@@ -1027,8 +1184,15 @@ WHERE source_id = ?
         assert.are.equal(1, #favorites)
         assert.are.equal("Old Favorite", favorites[1].title)
         assert.are.same({}, favorites[1].genres)
+        assert.is_true(favorites[1].favorite)
         assert.is_true(library.is_favorite("s1", "m1"))
         assert.are.equal(123, favorites[1].added_at)
+        local old_favorite = db.withDB(function(conn)
+            return db.query(conn, [[
+SELECT favorite FROM manga_library WHERE source_id = 's1' AND manga_id = 'm1'
+]])
+        end)
+        assert.are.equal(1, old_favorite[1].favorite)
 
         local source = sources.get("s1")
         assert.are.equal("Old Source", source.name)
@@ -1051,7 +1215,7 @@ WHERE source_id = ?
         for _i, name in ipairs({
             "author", "artist", "description", "status", "genres", "cover_path",
             "thumbnail_url", "last_chapter_id", "last_read_at", "chapters_total",
-            "chapters_read",
+            "chapters_read", "favorite",
         }) do
             assert.is_true(names[name], name)
         end

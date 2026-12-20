@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS manga_library (
     last_read_at INTEGER,
     chapters_total INTEGER,
     chapters_read INTEGER,
+    favorite INTEGER NOT NULL DEFAULT 1,
     UNIQUE(source_id, manga_id)
 );
 

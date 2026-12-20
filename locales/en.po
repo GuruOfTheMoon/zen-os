@@ -11297,3 +11297,15 @@ msgstr "−%1 d"
 #: battery_page.lua:325
 msgid "−%1 h"
 msgstr "−%1 h"
+
+msgid "Could not open the Manga details."
+msgstr "Could not open the Manga details."
+
+msgid "Open series"
+msgstr "Open series"
+
+msgid "Remove from library"
+msgstr "Remove from library"
+
+msgid "Remove this series from the library? Its Manga reading progress will be removed."
+msgstr "Remove this series from the library? Its Manga reading progress will be removed."

@@ -5,7 +5,7 @@ local M = {}
 M.DEFAULTS = {
     mode = "paged",
     direction = "rtl",
-    fit = "width",
+    fit = "page",
     auto_advance = false,
 }
 

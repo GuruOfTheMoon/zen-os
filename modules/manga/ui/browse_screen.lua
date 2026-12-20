@@ -27,6 +27,7 @@ local filter_screen = require("modules/manga/ui/filter_screen")
 local sort_screen = require("modules/manga/ui/sort_screen")
 local detail_screen = require("modules/manga/ui/detail_screen")
 local paging = require("modules/manga/ui/paging")
+local GridLayout = require("modules/manga/ui/grid_layout")
 local errors = require("modules/manga/ui/errors")
 local loading = require("modules/manga/ui/loading")
 local SourcesStore = require("modules/manga/store/sources")
@@ -66,36 +67,11 @@ end
 local function compute_layout(screen, has_chips)
     local width = screen.inner_dimen and screen.inner_dimen.w or Screen:getWidth()
     local available_h = screen.available_height or (Screen:getHeight() - Screen:scaleBySize(120))
-    local pad = Screen:scaleBySize(8)
-    local gap = Screen:scaleBySize(8)
-    local columns = 3
-    local cell_w = math.max(1, math.floor((width - pad * 2 - gap * (columns - 1)) / columns))
-    local cover_h = math.floor(cell_w * 3 / 2)
-    local title_h = Screen:scaleBySize(40)
-    local cell_h = cover_h + title_h + Screen:scaleBySize(4)
-    local footer_h = Screen:scaleBySize(54)
-    local toolbar_h = Screen:scaleBySize(42)
-    local chip_h = has_chips and Screen:scaleBySize(38) or 0
-    local overhead = pad * 2 + toolbar_h + pad + footer_h
-    if has_chips then overhead = overhead + chip_h + pad end
-    local usable_h = available_h - overhead
-    local rows = math.max(1, math.floor((usable_h + gap) / (cell_h + gap)))
-    rows = math.min(rows, 4)
-    return {
+    return GridLayout.compute{
         width = width,
         available_h = available_h,
-        pad = pad,
-        gap = gap,
-        columns = columns,
-        cell_w = cell_w,
-        cover_h = cover_h,
-        title_h = title_h,
-        cell_h = cell_h,
-        footer_h = footer_h,
-        toolbar_h = toolbar_h,
-        chip_h = chip_h,
-        rows = rows,
-        per_page = columns * rows,
+        has_chips = has_chips,
+        scale = function(dp) return Screen:scaleBySize(dp) end,
     }
 end
 
@@ -454,7 +430,9 @@ function M.open(source, server)
         local last = math.min(first + layout.per_page - 1, #state.items)
         local rows = {}
         for row_index = 1, layout.rows do
-            local row = HorizontalGroup:new{ HorizontalSpan:new{ width = layout.pad } }
+            local row = HorizontalGroup:new{
+                HorizontalSpan:new{ width = layout.row_left },
+            }
             local has_cell = false
             for column = 1, layout.columns do
                 local index = first + (row_index - 1) * layout.columns + (column - 1)
@@ -495,6 +473,9 @@ function M.open(source, server)
                 if column < layout.columns then
                     row[#row + 1] = HorizontalSpan:new{ width = layout.gap }
                 end
+            end
+            if layout.row_right and layout.row_right > 0 then
+                row[#row + 1] = HorizontalSpan:new{ width = layout.row_right }
             end
             if has_cell then
                 rows[#rows + 1] = row

@@ -1,6 +1,7 @@
 -- Paged RTL reader for one series. Pages are fetched per chapter, cached on
--- disk, rendered fit-width with vertical panning for tall pages, and read
--- progress is queued per page (flushed when the reader closes).
+-- disk and rendered fit-page by default (whole page visible; Fit width keeps
+-- vertical panning for tall pages). Read progress is queued per page and
+-- flushed when the reader closes.
 local _ = require("gettext")
 local Blitbuffer = require("ffi/blitbuffer")
 local Button = require("ui/widget/button")
@@ -107,6 +108,18 @@ end
 
 local function manga_id_for(manga)
     return trim(manga and (manga.id or manga.manga_id) or "")
+end
+
+local function book_source_module()
+    local ok, module = pcall(require, "modules/manga/book_source")
+    if ok and type(module) == "table" then return module end
+end
+
+local function notify_progress()
+    local book_source = book_source_module()
+    if book_source and type(book_source.notify_progress) == "function" then
+        pcall(book_source.notify_progress)
+    end
 end
 
 local function resolve_reader_settings(manga, source)
@@ -297,8 +310,28 @@ local function show(opts, client, groups, group_index, initial, settings, defaul
     local manga_id = manga_id_for(manga)
     local library_row
     if source_id ~= "" and manga_id ~= "" then
-        local ok_row, row = pcall(Library.get_by_manga, source_id, manga_id)
-        if ok_row and type(row) == "table" then library_row = row end
+        -- Reading a series online adds it to the local library (favorite = 0)
+        -- so it appears in the regular Library, Home recent and Continue.
+        local book_source = book_source_module()
+        if book_source and type(book_source.record_read) == "function" then
+            local ok_read, row = pcall(book_source.record_read, {
+                source_id = source_id,
+                manga_id = manga_id,
+                title = trim(manga.title),
+                author = trim(manga.author),
+                artist = trim(manga.artist),
+                description = manga.description,
+                status = manga.status,
+                genres = manga.genres,
+                thumbnail_url = manga.thumbnail_url or manga.thumbnailUrl,
+                chapters_total = tonumber(manga.chapters_total),
+            })
+            if ok_read and type(row) == "table" then library_row = row end
+        end
+        if not library_row then
+            local ok_row, row = pcall(Library.get_by_manga, source_id, manga_id)
+            if ok_row and type(row) == "table" then library_row = row end
+        end
     end
 
     local state = {
@@ -1310,6 +1343,10 @@ local function show(opts, client, groups, group_index, initial, settings, defaul
         screen[1] = nil
         if not state.notified then
             state.notified = true
+            -- Progress is written as pages turn but announced once on close:
+            -- views behind the reader are not visible, and refreshing them on
+            -- every page turn would make page turns slow.
+            if state.library and state.library.id then notify_progress() end
             if type(opts.on_close) == "function" then pcall(opts.on_close) end
         end
     end

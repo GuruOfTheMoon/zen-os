@@ -260,7 +260,7 @@ describe("manga config migration", function()
             push_read_state = true,
         }, config.manga.server)
         assert.are.same({
-            mode = "paged", direction = "rtl", fit = "width", auto_advance = false,
+            mode = "paged", direction = "rtl", fit = "page", auto_advance = false,
         }, config.manga.reader)
         assert.are.equal(2, config.manga.preload_pages)
         assert.are.same({ cover_max_mb = 40, page_max_mb = 200 }, config.manga.cache)
@@ -575,7 +575,7 @@ describe("manga settings", function()
         config.manga.reader = nil
         local items = Settings.build{ config = config, plugin = plugin }
         assert.are.same({
-            mode = "paged", direction = "rtl", fit = "width", auto_advance = false,
+            mode = "paged", direction = "rtl", fit = "page", auto_advance = false,
         }, config.manga.reader)
 
         local mode_item = find_by_text(items, "Reading mode")
@@ -595,10 +595,10 @@ describe("manga settings", function()
         assert.are.equal("Reading direction: Left to right", direction_item.text_func())
 
         local fit_item = find_by_text(items, "Fit mode")
-        assert.are.equal("Fit mode: Fit width", fit_item.text_func())
-        find_sub_item(fit_item.sub_item_table, "Fit page").callback()
-        assert.are.equal("page", config.manga.reader.fit)
         assert.are.equal("Fit mode: Fit page", fit_item.text_func())
+        find_sub_item(fit_item.sub_item_table, "Fit width").callback()
+        assert.are.equal("width", config.manga.reader.fit)
+        assert.are.equal("Fit mode: Fit width", fit_item.text_func())
 
         local auto_item = find_by_text(items, "Auto-advance chapters")
         assert.is_false(auto_item.checked_func())

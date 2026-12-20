@@ -8,13 +8,13 @@ describe("manga reader options", function()
 
     it("provides safe defaults for every field", function()
         assert.are.same({
-            mode = "paged", direction = "rtl", fit = "width", auto_advance = false,
+            mode = "paged", direction = "rtl", fit = "page", auto_advance = false,
         }, options.merge(options.DEFAULTS, nil))
         assert.are.same({
-            mode = "paged", direction = "rtl", fit = "width", auto_advance = false,
+            mode = "paged", direction = "rtl", fit = "page", auto_advance = false,
         }, options.from_config(nil))
         assert.are.same({
-            mode = "paged", direction = "rtl", fit = "width", auto_advance = false,
+            mode = "paged", direction = "rtl", fit = "page", auto_advance = false,
         }, options.from_config({}))
     end)
 
@@ -51,7 +51,7 @@ describe("manga reader options", function()
 
         -- Config-level invalid values fall back to the built-in defaults.
         assert.are.same({
-            mode = "paged", direction = "rtl", fit = "width", auto_advance = false,
+            mode = "paged", direction = "rtl", fit = "page", auto_advance = false,
         }, options.from_config({
             manga = { reader = { mode = "x", direction = 5, fit = {}, auto_advance = "x" } },
         }))

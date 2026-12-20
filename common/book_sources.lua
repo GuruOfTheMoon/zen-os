@@ -6,9 +6,9 @@
 -- like files: in their folders, on folder covers, in the flat view and in
 -- search results.
 --
--- The Kindle virtual library is the built-in source. Other plugins can
--- register their own, for example a catalog of books that are not on the
--- device yet:
+-- The Kindle virtual library and the Manga tab (series read online) are the
+-- built-in sources. Other plugins can register their own, for example a
+-- catalog of books that are not on the device yet:
 --
 --   require("common/book_sources").register("my_plugin", {
 --       -- Required. Each book: { file = path, info = metadata }, where info
@@ -150,6 +150,7 @@ local M = {}
 
 local BUILTIN = {
     kindle = "common/book_sources_kindle",
+    manga = "modules/manga/book_source",
 }
 
 local sources = {}  -- id -> source
@@ -163,7 +164,7 @@ local change_listeners = {} -- see onChanged
 local function load_builtins()
     if builtins_loaded then return end
     builtins_loaded = true
-    for _i, id in ipairs({ "kindle" }) do
+    for _i, id in ipairs({ "kindle", "manga" }) do
         if not sources[id] then
             local ok, source = pcall(require, BUILTIN[id])
             if ok and type(source) == "table" then
@@ -932,6 +933,16 @@ function M.history()
         return a.file < b.file
     end)
     return out
+end
+
+--- The newest source history entry when it is newer than time (or when
+-- time is nil, e.g. there is no last document): Continue opens it instead of
+-- the last document. Returns nil when the last document should win.
+function M.newerHistory(time)
+    local newest = M.history()[1]
+    if not newest then return nil end
+    if time == nil or newest.time > (tonumber(time) or 0) then return newest end
+    return nil
 end
 
 --- ReadHistory.hist with the sources' history merged in by time (newest

@@ -90,7 +90,7 @@ local defaults = {
         reader = {
             mode = "paged",
             direction = "rtl",
-            fit = "width",
+            fit = "page",
             auto_advance = false,
         },
         preload_pages = 2,

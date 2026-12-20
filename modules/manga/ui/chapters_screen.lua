@@ -44,6 +44,23 @@ local function trim(value)
     return (tostring(value or ""):match("^%s*(.-)%s*$")) or ""
 end
 
+local function notify_progress()
+    local ok, book_source = pcall(require, "modules/manga/book_source")
+    if ok and type(book_source) == "table"
+            and type(book_source.notify_progress) == "function" then
+        pcall(book_source.notify_progress)
+    end
+end
+
+local function record_read(manga)
+    local ok, book_source = pcall(require, "modules/manga/book_source")
+    if ok and type(book_source) == "table"
+            and type(book_source.record_read) == "function" then
+        local ok_read, row = pcall(book_source.record_read, manga)
+        if ok_read and type(row) == "table" then return row end
+    end
+end
+
 local function show_error_retry(err, retry, cancel)
     UIManager:show(ConfirmBox:new{
         text = errors.message(err),
@@ -164,6 +181,12 @@ local function show(opts, initial_chapters)
         source_id = source_id,
         title = title,
         author = trim(manga.author),
+        artist = trim(manga.artist),
+        description = manga.description,
+        status = manga.status,
+        genres = manga.genres,
+        thumbnail_url = manga.thumbnail_url or manga.thumbnailUrl,
+        chapters_total = tonumber(manga.chapters_total),
         chapters = apply_pending(initial_chapters),
         order = "newest",
         page = 1,
@@ -185,6 +208,24 @@ local function show(opts, initial_chapters)
     local function refresh_downloads()
         local map = DownloadsManager.map()
         if type(map) == "table" then state.downloads = map end
+    end
+
+    -- Full detail metadata for the reader's auto-add (Library entry/cover).
+    local function reader_manga()
+        local total = #state.chapters
+        if total <= 0 then total = state.chapters_total end
+        return {
+            id = state.manga_id,
+            source_id = state.source_id,
+            title = state.title,
+            author = state.author,
+            artist = state.artist,
+            description = state.description,
+            status = state.status,
+            genres = state.genres,
+            thumbnail_url = state.thumbnail_url,
+            chapters_total = total,
+        }
     end
 
     -- Chapter ids are per-server; ignore a stale row for the same numeric id
@@ -249,15 +290,16 @@ local function show(opts, initial_chapters)
         end
         local opened = reader_screen.open{
             server = state.server,
-            manga = {
-                id = state.manga_id,
-                source_id = state.source_id,
-                title = state.title,
-            },
+            manga = reader_manga(),
             chapters = state.chapters,
             chapter = target.chapter,
             on_close = function()
                 if state.closed then return end
+                if state.source_id and state.manga_id then
+                    local ok_row, row = pcall(Library.get_by_manga,
+                        state.source_id, state.manga_id)
+                    if ok_row and type(row) == "table" then state.library = row end
+                end
                 refresh_downloads()
                 apply_pending(state.chapters)
                 state.groups = chapters_model.groups(state.chapters, state.order)
@@ -340,7 +382,20 @@ local function show(opts, initial_chapters)
     mark_group = function(group, is_read)
         if state.closed or state.updating or not group then return end
         state.updating = true
-        local failure
+        if not (state.library and state.library.id) and is_read
+                and state.source_id and state.manga_id then
+            -- Marking chapters read online records the series in the library
+            -- (favorite = 0) so it appears in Library/Home/Continue.
+            local row = record_read(reader_manga())
+            if row then state.library = row end
+        end
+        if not (state.library and state.library.id)
+                and state.source_id and state.manga_id then
+            local ok_row, row = pcall(Library.get_by_manga,
+                state.source_id, state.manga_id)
+            if ok_row and type(row) == "table" then state.library = row end
+        end
+        local failure, saved_any
         for _i, chapter in ipairs(group.versions) do
             chapter.is_read = is_read
             chapter.last_page_read = 0
@@ -349,11 +404,16 @@ local function show(opts, initial_chapters)
             if state.library and state.library.id then
                 local ok_set, set_err = Progress.set(state.library.id, chapter.id,
                     0, chapter.page_count, is_read)
-                if not ok_set and not failure then failure = tostring(set_err) end
+                if ok_set then
+                    saved_any = true
+                elseif not failure then
+                    failure = tostring(set_err)
+                end
             end
             local ok_push, push_err = Progress.enqueue_push(chapter.id, is_read, 0)
             if not ok_push and not failure then failure = tostring(push_err) end
         end
+        if saved_any then notify_progress() end
         state.groups = chapters_model.groups(state.chapters, state.order)
         render()
         local message

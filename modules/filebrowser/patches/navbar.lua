@@ -1394,15 +1394,30 @@ local function apply_navbar()
         end
     end
 
-    local function onTabContinue()
-        local last_file = G_reader_settings:readSetting("lastfile")
-        if not last_file or lfs.attributes(last_file, "mode") ~= "file" then
-            local InfoMessage = require("ui/widget/infomessage")
-            UIManager:show(InfoMessage:new{
-                text = _("Cannot open last document"),
-            })
-            return
+    -- The last document's ReadHistory time (newest matching entry), or nil
+    -- when it is not in the history.
+    local function last_document_time(file)
+        if type(file) ~= "string" or file == "" then return nil end
+        local ok, ReadHistory = pcall(require, "readhistory")
+        if not ok or type(ReadHistory) ~= "table" then return nil end
+        if type(ReadHistory.reload) == "function" then
+            pcall(ReadHistory.reload, ReadHistory, false)
         end
+        if type(ReadHistory.hist) ~= "table" then return nil end
+        local target = paths.normPath(file)
+        local newest
+        for _i, entry in ipairs(ReadHistory.hist) do
+            local entry_file = type(entry) == "table" and entry.file or nil
+            if type(entry_file) == "string"
+                    and (entry_file == file or paths.normPath(entry_file) == target) then
+                local time = tonumber(entry.time)
+                if time and (not newest or time > newest) then newest = time end
+            end
+        end
+        return newest
+    end
+
+    local function prepare_source_tab_restore()
         _G.__ZEN_UI_FORCE_SOURCE_TAB_RESTORE = nil
         _G.__ZEN_UI_RAKUYOMI_RETURN_FILE = nil
         if is_restore_enabled() and not skipTabState(active_tab) then
@@ -1410,6 +1425,36 @@ local function apply_navbar()
         else
             _G.__ZEN_UI_LIBRARY_SOURCE_TAB = nil
         end
+    end
+
+    local function onTabContinue()
+        local last_file = G_reader_settings:readSetting("lastfile")
+        local last_exists = type(last_file) == "string" and last_file ~= ""
+            and lfs.attributes(last_file, "mode") == "file"
+        -- A book read in a book source (e.g. an online manga series) continues
+        -- there when it was read after the last document, or when there is no
+        -- last document.
+        local last_time = last_exists and last_document_time(last_file) or nil
+        local ok_sources, BookSources = pcall(require, "common/book_sources")
+        if ok_sources and type(BookSources) == "table"
+                and type(BookSources.newerHistory) == "function"
+                and (not last_exists or last_time ~= nil) then
+            local ok_entry, entry = pcall(BookSources.newerHistory, last_time)
+            if ok_entry and type(entry) == "table" and type(entry.file) == "string" then
+                prepare_source_tab_restore()
+                local fm = FileManager.instance
+                local ok_open, handled = pcall(BookSources.open, entry.file, fm)
+                if ok_open and handled == true then return end
+            end
+        end
+        if not last_exists then
+            local InfoMessage = require("ui/widget/infomessage")
+            UIManager:show(InfoMessage:new{
+                text = _("Cannot open last document"),
+            })
+            return
+        end
+        prepare_source_tab_restore()
         local ReaderUI = require("apps/reader/readerui")
         ReaderUI:showReader(last_file)
     end

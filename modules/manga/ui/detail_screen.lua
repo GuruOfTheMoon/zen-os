@@ -49,6 +49,14 @@ local function trim(value)
     return (tostring(value or ""):match("^%s*(.-)%s*$")) or ""
 end
 
+local function notify_changed(source_id, manga_id)
+    local ok, book_source = pcall(require, "modules/manga/book_source")
+    if ok and type(book_source) == "table"
+            and type(book_source.notify_changed) == "function" then
+        pcall(book_source.notify_changed, source_id, manga_id)
+    end
+end
+
 local function show_error_retry(err, retry, cancel)
     UIManager:show(ConfirmBox:new{
         text = errors.message(err),
@@ -273,7 +281,11 @@ function M.open(opts)
         if state.closed or state.busy then return end
         state.busy = true
         if state.favorite then
-            local ok, remove_err = Library.remove(state.source_id, state.detail.id)
+            -- Unfavoriting a series that is being read keeps its row and
+            -- progress (so it stays in the regular Library/Continue); an
+            -- unread favorite row is dropped.
+            local ok, remove_err = Library.set_favorite(
+                state.source_id, state.detail.id, false)
             if not ok then
                 state.busy = false
                 UIManager:show(InfoMessage:new{
@@ -283,6 +295,7 @@ function M.open(opts)
             end
             state.favorite = false
             set_favorite_label()
+            notify_changed(state.source_id, state.detail.id)
             UIManager:setDirty(screen, "ui")
             UIManager:show(Notification:new{ text = _("Removed from favorites") })
         else
@@ -306,6 +319,7 @@ function M.open(opts)
             end
             state.favorite = true
             set_favorite_label()
+            notify_changed(state.source_id, state.detail.id)
             UIManager:setDirty(screen, "ui")
             UIManager:show(Notification:new{ text = _("Added to favorites") })
         end
@@ -344,6 +358,13 @@ function M.open(opts)
                 id = state.detail.id,
                 source_id = state.source_id,
                 title = state.detail.title,
+                author = state.detail.author,
+                artist = state.detail.artist,
+                description = state.detail.description,
+                status = state.detail.status,
+                genres = state.detail.genres,
+                thumbnail_url = state.detail.thumbnail_url,
+                chapters_total = state.detail.chapters_total or #state.chapters,
             },
             chapters = state.chapters,
             chapter = state.read_target.chapter,
@@ -369,6 +390,12 @@ function M.open(opts)
                 source_id = state.source_id,
                 title = state.detail.title,
                 author = state.detail.author,
+                artist = state.detail.artist,
+                description = state.detail.description,
+                status = state.detail.status,
+                genres = state.detail.genres,
+                thumbnail_url = state.detail.thumbnail_url,
+                chapters_total = state.detail.chapters_total or #state.chapters,
             },
             source = state.source,
             chapters = state.chapters,
