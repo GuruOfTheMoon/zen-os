@@ -7,6 +7,12 @@ msgstr ""
 "Language: id\n"
 
 #. Type: unit
+#. Context: if #detail_ref.genres > max_genres then text = text .. _(" +%d"):format(#detail_ref.genres - max_genres) end
+#: detail_screen.lua:496
+msgid "  +%d"
+msgstr ""
+
+#. Type: unit
 #. Context: Satuan ukuran atau waktu yang ditampilkan pada halaman statistik membaca dan pengaturan statistik membaca.
 #: stats_page.lua:100 stats_page.lua:1508 stats_page.lua:1616 stats_settings.lua:95
 msgid " days"
@@ -179,6 +185,12 @@ msgstr "%1 terus menelepon. Anda terus menjawab."
 #: reading_wrapped.lua:115
 msgid "%1 made the shortlist. Fancy."
 msgstr "%1 masuk daftar pendek. Keren."
+
+#. Type: setting
+#. Context: return _("Cover cache limit") .. ": " .. T(_("%1 MB"), tostring(performance.cache.cover_max_mb)) end,
+#: manga_settings.lua:482 manga_settings.lua:489 manga_settings.lua:508 manga_settings.lua:515
+msgid "%1 MB"
+msgstr ""
 
 #. Type: setting
 #. Context: if h > 0 then return T(_("%1 h %2 min"), h, m) end return T(_("%1 min"), m) end
@@ -384,11 +396,29 @@ msgstr "%2% tahun Anda milik satu penulis. Namanya %1."
 msgid "%2% of your year was %1. That's not a genre. That's a lifestyle."
 msgstr "%2% dari tahun Anda adalah %1. Itu bukan genre. Itu adalah gaya hidup."
 
+#. Type: format
+#. Context: if type(version_count) == "number" and version_count > 1 then parts[#parts + 1] = _("%d versions"):format(version_count) end
+#: chapters_model.lua:81
+msgid "%d versions"
+msgstr ""
+
 #. Type: status
 #. Context: Teks yang menjelaskan status saat ini pada pustaka buku.
 #: browser_list_item_layout.lua:480
 msgid "%d%% Read"
 msgstr "%d%% Dibaca"
+
+#. Type: format
+#. Context: elseif node.kind == "tristate" then if value == "EXCLUDE" then return _("%s (exclude)"):format(name) end return name
+#: filters_model.lua:227
+msgid "%s (exclude)"
+msgstr ""
+
+#. Type: format
+#. Context: if value == false and node.default == true then return _("%s (off)"):format(name) end
+#: filters_model.lua:223
+msgid "%s (off)"
+msgstr ""
 
 #. Type: format
 #. Context: Teks dengan nilai yang disisipkan untuk ditampilkan pada pengaturan target membaca serta widget-nya di beranda.
@@ -461,6 +491,12 @@ msgstr "+%1 %"
 #: battery_page.lua:697
 msgid "+%1 % in %2"
 msgstr "+%1 % dalam %2"
+
+#. Type: format
+#. Context: if #visible > 0 then row[#row + 1] = HorizontalSpan:new{ width = layout.gap } end row[#row + 1] = toolbar_button(screen, _("+%d more"):format(overflow), open_filters, max_chip_w, layout.chip_h, 15, false)
+#: browse_screen.lua:343
+msgid "+%d more"
+msgstr ""
 
 #. Type: subtitle
 #. Context: Subjudul pada grup pustaka berdasarkan penulis, seri, dan tag.
@@ -823,6 +859,12 @@ msgid "Add to collection"
 msgstr "Tambah ke koleksi"
 
 #. Type: label
+#. Context: and (icons.fav_remove .. " " .. _("In favorites")) or (icons.fav_add .. " " .. _("Add to favorites")) button:setText(label, state.info_w)
+#: detail_screen.lua:259 detail_screen.lua:473
+msgid "Add to favorites"
+msgstr ""
+
+#. Type: label
 #. Context: Teks penanda atau keterangan pada layar baca.
 #: dict_quick_lookup.lua:212
 msgid "Add to vocabulary builder"
@@ -833,6 +875,12 @@ msgstr "Tambahkan ke pembangun kosakata"
 #: context_menu.lua:479
 msgid "added"
 msgstr "ditambahkan"
+
+#. Type: label
+#. Context: UIManager:setDirty(screen, "ui") UIManager:show(Notification:new{ text = _("Added to favorites") }) end
+#: detail_screen.lua:310
+msgid "Added to favorites"
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tampilan dan perilaku pustaka.
@@ -906,6 +954,12 @@ msgstr "Semua anotasi"
 msgid "All books"
 msgstr "Semua buku"
 
+#. Type: setting
+#. Context: local labels = { all = _("All languages"), en = _("English"),
+#: manga_settings.lua:234
+msgid "All languages"
+msgstr ""
+
 #. Type: description
 #. Context: Penjelasan untuk membantu pengguna pada panduan penyiapan.
 #: quickstart_pages.lua:946
@@ -953,6 +1007,12 @@ msgstr "Izinkan hapus"
 #: advanced_settings.lua:50
 msgid "Allow dragging reader modals"
 msgstr "Izinkan penyeretan modal pembaca."
+
+#. Type: label
+#. Context: elseif result.state == "done" then UIManager:show(Notification:new{ text = _("Already downloaded") }) elseif result.state == "error" then
+#: chapters_screen.lua:330
+msgid "Already downloaded"
+msgstr ""
 
 #. Type: label
 #. Context: Built-in reader theme name.
@@ -1110,6 +1170,12 @@ msgstr "Atur item kiri"
 msgid "Arrange right items"
 msgstr "Atur item kanan"
 
+#. Type: format
+#. Context: if detail_ref.artist ~= "" and detail_ref.artist ~= detail_ref.author then add_info(meta_line(_("Artist: %s"):format(detail_ref.artist)), line_gap) end
+#: detail_screen.lua:451
+msgid "Artist: %s"
+msgstr ""
+
 #. Type: label
 #. Context: Teks penanda atau keterangan pada grup pustaka berdasarkan penulis, seri, dan tag.
 #: context_menu.lua:898 group_view.lua:948
@@ -1182,6 +1248,24 @@ msgstr "Anda bukan lagi sekadar pembaca, tapi penggemar berat."
 msgid "Authenticated"
 msgstr "Terautentikasi"
 
+#. Type: setting
+#. Context: text_func = function() return _("Authentication") .. ": " .. (server.auth_mode == "basic_auth" and _("Basic auth") or _("None"))
+#: manga_settings.lua:383
+msgid "Authentication"
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "unauthorized" then return _("Authentication failed — check the username and password in Manga settings.") elseif kind == "forbidden" then
+#: errors.lua:10
+msgid "Authentication failed — check the username and password in Manga settings."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "unauthorized" then return _("Authentication failed. Check the username and password.") elseif kind == "forbidden" then
+#: manga_settings.lua:35
+msgid "Authentication failed. Check the username and password."
+msgstr ""
+
 #. Type: message
 #. Context: Pesan untuk pengguna pada menu jaringan Wi-Fi serta dialog koneksi.
 #: network_switcher.lua:473
@@ -1193,6 +1277,12 @@ msgstr "Autentikasi gagal. Kata sandi mungkin salah."
 #: quickstart_pages.lua:598 metadata_editor.lua:971 annotation_settings.lua:24 reader_settings.lua:339 home_settings.lua:825
 msgid "Author"
 msgstr "Penulis"
+
+#. Type: format
+#. Context: if detail_ref.author ~= "" then add_info(meta_line(_("Author: %s"):format(detail_ref.author)), gap) end
+#: detail_screen.lua:448
+msgid "Author: %s"
+msgstr ""
 
 #. Type: title
 #. Context: Judul atau tajuk pada menu tindakan untuk gestur dan pintasan. Teks penanda atau keterangan pada tab navigasi dan tombol Pengaturan Cepat. Pilihan yang dapat dipilih pada panduan penyiapan. Teks ini juga digunakan di bagian lain ZenOS.
@@ -1211,6 +1301,12 @@ msgstr "penulis"
 #: annotation_settings.lua:27 app_launcher_settings.lua:1039 app_launcher_settings.lua:1101
 msgid "Auto"
 msgstr "Mobil"
+
+#. Type: setting
+#. Context: { text = _("Auto-advance chapters"), checked_func = function() return reader.auto_advance == true end,
+#: reader_settings_screen.lua:101 manga_settings.lua:449
+msgid "Auto-advance chapters"
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan penyedia metadata buku.
@@ -1325,6 +1421,12 @@ msgstr "Lencana"
 #: library_settings.lua:961
 msgid "Bar"
 msgstr "Bilah"
+
+#. Type: setting
+#. Context: return _("Authentication") .. ": " .. (server.auth_mode == "basic_auth" and _("Basic auth") or _("None")) end,
+#: manga_settings.lua:384 manga_settings.lua:397
+msgid "Basic auth"
+msgstr ""
 
 #. Type: title
 #. Context: Judul atau tajuk pada menu statistik baterai. Nama pengaturan pada panel Pengaturan Cepat dan pengaturan umum. Teks ini juga digunakan di bagian lain ZenOS.
@@ -1704,11 +1806,35 @@ msgstr "Pencarian Calibre"
 msgid "Came back for seconds. Fair."
 msgstr "Kembali lagi untuk tambah porsi. Wajar."
 
+#. Type: label
+#. Context: [4] = _("Back"), [19] = _("Up"), [20] = _("Down"), [21] = _("Left"), [22] = _("Right"), [23] = _("OK"), [24] = _("Volume up"), [25] = _("Volume down"), [27] = _("Camera"), [82] = _("Menu"), [84] = _("Search"), [92] = _("Page up"), [93] =...
+#: hid_pads.lua:30
+msgid "Camera"
+msgstr ""
+
 #. Type: button
 #. Context: Teks pada tombol di editor metadata buku. Teks penanda atau keterangan pada antarmuka ZenOS. Teks pada tombol di pustaka buku. Teks ini juga digunakan di bagian lain ZenOS.
 #: color_wheel_widget.lua:395 mosaic_layout_dialog.lua:53 metadata_editor.lua:1227 home_page.lua:2589 metadata_editor.lua:974 metadata_editor.lua:1194 network_switcher.lua:566 menus.lua:126 annotation_viewer.lua:607 annotation_viewer.lua:689 book_note.lua:104 zen_bugreporter.lua:217 zen_bugreporter.lua:264 zen_bugreporter.lua:295 zen_updater.lua:1601 zenpm_installer.lua:323 app_launcher_settings.lua:201 app_launcher_settings.lua:294 end_book_settings.lua:113 global_settings.lua:302 menu_settings.lua:975 menu_settings.lua:1091 reader_settings.lua:235 reader_settings.lua:389 reader_settings.lua:943 reader_settings.lua:1030 reader_settings.lua:1412 home_settings.lua:1202 home_settings.lua:2054 home_settings.lua:2132 metadata_settings.lua:38 navbar_settings.lua:861 navbar_settings.lua:991 navbar_settings.lua:1062 navbar_settings.lua:1198 status_bar_settings.lua:272 status_bar_settings.lua:368
 msgid "Cancel"
 msgstr "Batal"
+
+#. Type: button
+#. Context: text = _("Cancel this download?") ok_text = _("Cancel download") else
+#: downloads_screen.lua:260
+msgid "Cancel download"
+msgstr ""
+
+#. Type: message
+#. Context: elseif is_active then text = _("Cancel this download?") ok_text = _("Cancel download")
+#: downloads_screen.lua:259
+msgid "Cancel this download?"
+msgstr ""
+
+#. Type: label
+#. Context: if value == "HIATUS" then return _("Hiatus") end if value == "CANCELLED" then return _("Cancelled") end if value == "PUBLISHING" then return _("Publishing") end
+#: detail_screen.lua:113
+msgid "Cancelled"
+msgstr ""
 
 #. Type: dialog
 #. Context: Isi dialog yang ditampilkan pada bilah navigasi pustaka.
@@ -1752,11 +1878,29 @@ msgstr "Tengahkan buku"
 msgid "Center items"
 msgstr "Item tengah"
 
+#. Type: format
+#. Context: end if number then return _("Ch. %s"):format(number) end return _("Chapter")
+#: chapters_model.lua:60
+msgid "Ch. %s"
+msgstr ""
+
+#. Type: format
+#. Context: if name_has_number(name, number) then return name end if number then return _("Ch. %s · %s"):format(number, name) end return name
+#: chapters_model.lua:57
+msgid "Ch. %s · %s"
+msgstr ""
+
 #. Type: action
 #. Context: Nama tindakan yang dapat dijalankan pada penjelajah katalog buku daring.
 #: opds_browser.lua:2321
 msgid "Change folder"
 msgstr "Ubah folder"
+
+#. Type: message
+#. Context: local hint = is_filtered and _("Change the filters or clear the search to try again.") or nil local text = hint and (message .. "\n\n" .. hint) or message
+#: browse_screen.lua:423
+msgid "Change the filters or clear the search to try again."
+msgstr ""
 
 #. Type: title
 #. Context: Judul atau tajuk pada layar pembaruan ZenOS.
@@ -1782,11 +1926,23 @@ msgstr "Penanda bab"
 msgid "Chapters"
 msgstr "Bab"
 
+#. Type: format
+#. Context: chapter_total and chapter_total > 0 and _("Chapters (%d)"):format(chapter_total) or _("Chapters"), function() open_chapters() end,
+#: detail_screen.lua:575
+msgid "Chapters (%d)"
+msgstr ""
+
 #. Type: message
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
 #: reading_wrapped.lua:178
 msgid "Chapters before coffee. Respect."
 msgstr "Bab-bab sebelum kopi. Hormat."
+
+#. Type: format
+#. Context: if chapter_total and chapter_total > 0 then add_info(meta_line(_("Chapters: %d"):format(chapter_total)), line_gap) end
+#: detail_screen.lua:462
+msgid "Chapters: %d"
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada menu statistik baterai.
@@ -1944,6 +2100,24 @@ msgstr "Hapus buku"
 msgid "Clear cache"
 msgstr "Hapus cache"
 
+#. Type: dialog
+#. Context: UIManager:show(ConfirmBox:new{ text = _("Clear cached manga covers?"), ok_text = _("Clear"),
+#: manga_settings.lua:581
+msgid "Clear cached manga covers?"
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(ConfirmBox:new{ text = _("Clear cached manga pages? Downloaded CBZ files are not affected."), ok_text = _("Clear"),
+#: manga_settings.lua:559
+msgid "Clear cached manga pages? Downloaded CBZ files are not affected."
+msgstr ""
+
+#. Type: setting
+#. Context: { text = _("Clear cover cache"), keep_menu_open = true,
+#: manga_settings.lua:576
+msgid "Clear cover cache"
+msgstr ""
+
 #. Type: action
 #. Context: end) }} rows[#rows + 1] = {{ text = _("Clear filters"), callback = launch(function() session.query, session.filters, session.text_filters, session.pages = "", {}, {}, {}
 #: annotation_viewer.lua:737
@@ -1962,6 +2136,18 @@ msgstr "Hapus kunci API Google Books"
 msgid "Clear Hardcover token"
 msgstr "Hapus token Hardcover"
 
+#. Type: setting
+#. Context: { text = _("Clear page cache"), keep_menu_open = true,
+#: manga_settings.lua:554
+msgid "Clear page cache"
+msgstr ""
+
+#. Type: setting
+#. Context: { text = _("Clear Suwayomi password"), enabled_func = function() return MangaPassword.get() ~= "" end,
+#: manga_settings.lua:360
+msgid "Clear Suwayomi password"
+msgstr ""
+
 #. Type: button
 #. Context: Teks pada tombol di pengaturan penyedia metadata buku.
 #: metadata_settings.lua:135
@@ -1973,6 +2159,12 @@ msgstr "Hapus kunci API Google Books yang tersimpan?"
 #: metadata_settings.lua:109
 msgid "Clear the saved Hardcover API token?"
 msgstr "Hapus token API Hardcover yang tersimpan?"
+
+#. Type: dialog
+#. Context: UIManager:show(ConfirmBox:new{ text = _("Clear the saved Suwayomi password?"), ok_text = _("Clear"),
+#: manga_settings.lua:366
+msgid "Clear the saved Suwayomi password?"
+msgstr ""
 
 #. Type: button
 #. Context: Teks pada tombol di antarmuka ZenOS. Nama pengaturan pada layar pembaruan ZenOS.
@@ -2053,6 +2245,12 @@ msgid "Compact"
 msgstr "Ringkas"
 
 #. Type: label
+#. Context: if value == "ONGOING" then return _("Ongoing") end if value == "COMPLETED" then return _("Completed") end if value == "HIATUS" then return _("Hiatus") end
+#: detail_screen.lua:111
+msgid "Completed"
+msgstr ""
+
+#. Type: label
 #. Context: Teks penanda atau keterangan pada menu perangkat Bluetooth serta dialog penyandingan dan menu jaringan Wi-Fi serta dialog koneksi.
 #: bluetooth_switcher.lua:217 network_switcher.lua:584
 msgid "Connect"
@@ -2099,6 +2297,12 @@ msgstr "Terhubung ke %1, tetapi tidak ada alamat IP atau rute default yang ditet
 #: nonblocking_wifi.lua:338 network_switcher.lua:380 network_switcher.lua:554
 msgid "Connected to %1."
 msgstr "Terhubung ke %1."
+
+#. Type: setting
+#. Context: if version ~= nil and tostring(version) ~= "" then show(T(_("Connected to Suwayomi %1"), tostring(version))) return
+#: manga_settings.lua:225
+msgid "Connected to Suwayomi %1"
+msgstr ""
 
 #. Type: message
 #. Context: Pesan untuk pengguna pada pemberitahuan koneksi Wi-Fi.
@@ -2227,6 +2431,12 @@ msgid "Cores"
 msgstr "Inti"
 
 #. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not add the favorite: %s"):format(tostring(add_err)), })
+#: detail_screen.lua:303
+msgid "Could not add the favorite: %s"
+msgstr ""
+
+#. Type: dialog
 #. Context: Isi dialog yang ditampilkan pada panel Pengaturan Cepat. Pesan untuk pengguna pada menu perangkat Bluetooth serta dialog penyandingan. Isi dialog yang ditampilkan pada pengaturan umum.
 #: bluetooth_switcher.lua:337 quick_settings.lua:592 general_settings.lua:52
 msgid "Could not change Bluetooth power."
@@ -2237,6 +2447,18 @@ msgstr "Tidak dapat mengubah daya Bluetooth."
 #: bluetooth_switcher.lua:106
 msgid "Could not connect"
 msgstr "Tidak dapat terhubung"
+
+#. Type: message
+#. Context: release_reservation(destination) return fail(_("Could not create the download cache folder.")) end
+#: manager.lua:345
+msgid "Could not create the download cache folder."
+msgstr ""
+
+#. Type: message
+#. Context: logger.warn("could not create downloads folder:", directory, tostring(create_err)) return fail(_("Could not create the downloads folder.")) end
+#: manager.lua:319
+msgid "Could not create the downloads folder."
+msgstr ""
 
 #. Type: error
 #. Context: Subjudul pada layar pembaruan ZenOS.
@@ -2249,6 +2471,12 @@ msgstr "Tidak dapat menentukan status pembaruan."
 #: network_switcher.lua:663
 msgid "Could not disconnect from the Wi-Fi network."
 msgstr "Tidak dapat memutuskan koneksi dari jaringan Wi-Fi."
+
+#. Type: message
+#. Context: if not directory then return fail(_("Could not find the library folder for downloads.")) end
+#: manager.lua:314
+msgid "Could not find the library folder for downloads."
+msgstr ""
 
 #. Type: dialog
 #. Context: Isi dialog yang ditampilkan pada menu jaringan Wi-Fi serta dialog koneksi.
@@ -2274,11 +2502,47 @@ msgstr "Tidak dapat memasang %1: %2"
 msgid "Could not install ZenPM."
 msgstr "Tidak dapat memasang ZenPM."
 
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not load downloads: %s"):format(tostring(load_err)), })
+#: downloads_screen.lua:144
+msgid "Could not load downloads: %s"
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not load favorites: %s"):format(tostring(err)), })
+#: library_screen.lua:174 library_screen.lua:223
+msgid "Could not load favorites: %s"
+msgstr ""
+
+#. Type: message
+#. Context: and type(downloads_screen.open) == "function") then UIManager:show(Notification:new{ text = _("Could not open Downloads.") }) return
+#: chapters_screen.lua:276
+msgid "Could not open Downloads."
+msgstr ""
+
+#. Type: message
+#. Context: if not opened then UIManager:show(Notification:new{ text = _("Could not open reader settings.") }) end
+#: reader_screen.lua:1136
+msgid "Could not open reader settings."
+msgstr ""
+
+#. Type: message
+#. Context: and type(reader_screen.open) == "function") then UIManager:show(Notification:new{ text = _("Could not open the reader.") }) return
+#: chapters_screen.lua:247 chapters_screen.lua:268 detail_screen.lua:338 detail_screen.lua:354 downloads_screen.lua:196 downloads_screen.lua:215 reader_screen.lua:1397
+msgid "Could not open the reader."
+msgstr ""
+
 #. Type: message
 #. Context: Pesan untuk pengguna pada editor metadata buku.
 #: metadata_editor.lua:178
 msgid "Could not reach a metadata provider."
 msgstr "Tidak dapat menjangkau penyedia metadata."
+
+#. Type: message
+#. Context: end return _("Could not reach the manga server.") end
+#: errors.lua:42 manga_settings.lua:33 manga_settings.lua:52
+msgid "Could not reach the manga server."
+msgstr ""
 
 #. Type: message
 #. Context: Pesan kesalahan yang ditampilkan pada layar pembaruan ZenOS.
@@ -2298,6 +2562,36 @@ msgstr "Tidak dapat membaca perangkat Bluetooth."
 msgid "Could not read the reading statistics."
 msgstr "Statistik pembacaan tidak dapat dibaca."
 
+#. Type: message
+#. Context: UIManager:show(Notification:new{ text = _("Could not refresh downloads: %s"):format(tostring(err)), })
+#: downloads_screen.lua:180
+msgid "Could not refresh downloads: %s"
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not refresh sources; showing the cached list."), })
+#: sources_screen.lua:165
+msgid "Could not refresh sources; showing the cached list."
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not remove the download: %s"):format(tostring(err)), })
+#: downloads_screen.lua:273
+msgid "Could not remove the download: %s"
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not remove the favorite: %s"):format(tostring(remove_err)), })
+#: detail_screen.lua:280
+msgid "Could not remove the favorite: %s"
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not reset reader settings: %s"):format(tostring(err)), })
+#: reader_settings_screen.lua:58
+msgid "Could not reset reader settings: %s"
+msgstr ""
+
 #. Type: dialog
 #. Context: Isi dialog yang ditampilkan pada menu statistik baterai.
 #: battery_stats_menu.lua:61
@@ -2309,6 +2603,24 @@ msgstr "Riwayat baterai tidak dapat disimpan. Log tetap tersimpan."
 #: annotation_viewer.lua:193 book_note.lua:93
 msgid "Could not save book note."
 msgstr "Catatan buku tidak dapat disimpan."
+
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not save reader settings: %s"):format(tostring(err)), })
+#: reader_settings_screen.lua:41
+msgid "Could not save reader settings: %s"
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "storage" then return _("Could not save the download to the library folder.") end
+#: errors.lua:40
+msgid "Could not save the download to the library folder."
+msgstr ""
+
+#. Type: status
+#. Context: if failure then message = _("Could not save the read state: %s"):format(tostring(failure)) elseif state.push_enabled then
+#: chapters_screen.lua:361
+msgid "Could not save the read state: %s"
+msgstr ""
 
 #. Type: message
 #. Context: Pesan untuk pengguna pada menu jaringan Wi-Fi serta dialog koneksi.
@@ -2327,6 +2639,12 @@ msgstr "Tidak dapat memindai jaringan Wi-Fi. Coba lagi setelah perangkat aktif k
 #: bluetooth_switcher.lua:163
 msgid "Could not set up remotes and controllers. The changes were undone."
 msgstr "Tidak dapat mengatur remote dan controller. Perubahan dibatalkan."
+
+#. Type: message
+#. Context: release_reservation(destination) return fail(_("Could not start the download.")) end
+#: manager.lua:396 chapters_screen.lua:305 chapters_screen.lua:323 chapters_screen.lua:333 downloads_screen.lua:228 downloads_screen.lua:240
+msgid "Could not start the download."
+msgstr ""
 
 #. Type: message
 #. Context: Pesan untuk pengguna pada menu perangkat Bluetooth serta dialog penyandingan.
@@ -2369,6 +2687,24 @@ msgstr "Anggap volume omnibus sebagai buku terpisah."
 #: folder_cover_picker.lua:301 folder_cover_picker.lua:425 folder_cover_picker.lua:445 metadata_editor.lua:1061
 msgid "Cover"
 msgstr "Sampul"
+
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/infomessage"):new{ text = removed > 0 and _("Cover cache cleared.") or _("Cover cache is already empty."),
+#: manga_settings.lua:590
+msgid "Cover cache cleared."
+msgstr ""
+
+#. Type: message
+#. Context: text = removed > 0 and _("Cover cache cleared.") or _("Cover cache is already empty."), })
+#: manga_settings.lua:591
+msgid "Cover cache is already empty."
+msgstr ""
+
+#. Type: setting
+#. Context: text_func = function() return _("Cover cache limit") .. ": " .. T(_("%1 MB"), tostring(performance.cache.cover_max_mb))
+#: manga_settings.lua:481
+msgid "Cover cache limit"
+msgstr ""
 
 #. Type: title
 #. Context: Judul atau tajuk pada peringatan bahwa CoverBrowser diperlukan.
@@ -2772,6 +3108,12 @@ msgstr "Rute default"
 msgid "Default tab: "
 msgstr "Tab bawaan: "
 
+#. Type: placeholder
+#. Context: value = downloads.directory or "", hint = _("Default: <library>/Manga"), on_save = function(text)
+#: manga_settings.lua:546
+msgid "Default: <library>/Manga"
+msgstr ""
+
 #. Type: label
 #. Context: Reader tab controls, defaults, profiles, and themes.
 #: reader_controls.lua:277 menus.lua:136
@@ -2861,6 +3203,12 @@ msgstr "Hapus kontrol ini?"
 #: reader_settings.lua:1129
 msgid "Delete this custom theme?"
 msgstr "Hapus tema kustom ini?"
+
+#. Type: message
+#. Context: if is_done then text = _("Delete this downloaded chapter? The CBZ file is removed from the library.") ok_text = _("Delete")
+#: downloads_screen.lua:256
+msgid "Delete this downloaded chapter? The CBZ file is removed from the library."
+msgstr ""
 
 #. Type: message
 #. Context: Pesan untuk pengguna pada pengaturan tombol dan halaman peluncur.
@@ -3090,17 +3438,77 @@ msgstr "Unduh"
 msgid "Download and install the Zen Package Manager for this device."
 msgstr "Unduh dan pasang Zen Package Manager untuk perangkat ini."
 
+#. Type: label
+#. Context: elseif is_active then UIManager:show(Notification:new{ text = _("Download cancelled") }) else
+#: downloads_screen.lua:278
+msgid "Download cancelled"
+msgstr ""
+
+#. Type: label
+#. Context: elseif is_done then UIManager:show(Notification:new{ text = _("Download deleted") }) elseif is_active then
+#: downloads_screen.lua:276
+msgid "Download deleted"
+msgstr ""
+
+#. Type: message
+#. Context: if type(err) == "string" and err ~= "" then return err end return _("Download failed.") end
+#: manager.lua:45 manager.lua:378 manager.lua:449
+msgid "Download failed."
+msgstr ""
+
 #. Type: dialog
 #. Context: Subjudul pada layar pembaruan ZenOS.
 #: opds_browser.lua:532
 msgid "Download failed: "
 msgstr "Unduhan gagal: "
 
+#. Type: message
+#. Context: local row, err = Store.get(id) if not row then return nil, err or _("Download not found.") end if state.active[id] or state.pending_by_id[id] then return row, false end
+#: manager.lua:626
+msgid "Download not found."
+msgstr ""
+
+#. Type: label
+#. Context: else UIManager:show(Notification:new{ text = _("Download queued") }) end
+#: chapters_screen.lua:336
+msgid "Download queued"
+msgstr ""
+
+#. Type: label
+#. Context: else UIManager:show(Notification:new{ text = _("Download removed") }) end
+#: downloads_screen.lua:280
+msgid "Download removed"
+msgstr ""
+
+#. Type: label
+#. Context: if result.state == "downloading" then UIManager:show(Notification:new{ text = _("Download started") }) elseif result.state == "done" then
+#: chapters_screen.lua:328
+msgid "Download started"
+msgstr ""
+
+#. Type: label
+#. Context: if row.state == "done" then local parts = { _("Downloaded") } if row.bytes then parts[#parts + 1] = format_bytes(row.bytes) end
+#: downloads_screen.lua:75 chapter_row.lua:26
+msgid "Downloaded"
+msgstr ""
+
+#. Type: label
+#. Context: text = _("Downloads"), secondary_text = _("Downloaded chapters and queue"), keep_open = true,
+#: sources_screen.lua:87
+msgid "Downloaded chapters and queue"
+msgstr ""
+
 #. Type: setting
 #. Context: Subjudul pada layar pembaruan ZenOS.
 #: zen_updater.lua:1687
 msgid "Downloading"
 msgstr "Mengunduh"
+
+#. Type: format
+#. Context: if percent > 0 then return _("Downloading %d%%"):format(math.floor(percent)), "•" end
+#: downloads_screen.lua:83
+msgid "Downloading %d%%"
+msgstr ""
 
 #. Type: message
 #. Context: Pesan untuk pengguna pada editor metadata buku.
@@ -3113,6 +3521,24 @@ msgstr "Mengunduh sampul…"
 #: zenpm_installer.lua:310
 msgid "Downloading ZenPM"
 msgstr "Mengunduh ZenPM"
+
+#. Type: message
+#. Context: else UIManager:show(Notification:new{ text = _("Downloading — hold to cancel.") }) end
+#: downloads_screen.lua:246
+msgid "Downloading — hold to cancel."
+msgstr ""
+
+#. Type: title
+#. Context: name = "manga_downloads", title = _("Downloads"), item_table = {},
+#: chapters_screen.lua:417 downloads_screen.lua:151 sources_screen.lua:86
+msgid "Downloads"
+msgstr ""
+
+#. Type: title
+#. Context: edit_text({ title = _("Downloads folder"), description = _("Folder for downloaded CBZ files. Leave empty to use <library>/Manga."),
+#: manga_settings.lua:537 manga_settings.lua:543
+msgid "Downloads folder"
+msgstr ""
 
 #. Type: label
 #. Context: Teks penanda atau keterangan pada bilah status di bawah layar baca.
@@ -3240,6 +3666,24 @@ msgstr "Mengaktifkan pencatatan debug, mulai ulang diperlukan. Silakan ulangi ma
 msgid "End of book"
 msgstr "Akhir buku"
 
+#. Type: dialog
+#. Context: prompt = ConfirmBox:new{ text = _("End of chapter"), ok_text = _("Next chapter"),
+#: reader_screen.lua:683
+msgid "End of chapter"
+msgstr ""
+
+#. Type: dialog
+#. Context: prompt = ConfirmBox:new{ text = _("End of chapter — this is the last chapter."), ok_text = _("Close"),
+#: reader_screen.lua:700
+msgid "End of chapter — this is the last chapter."
+msgstr ""
+
+#. Type: setting
+#. Context: all = _("All languages"), en = _("English"), de = _("German"),
+#: manga_settings.lua:235
+msgid "English"
+msgstr ""
+
 #. Type: message
 #. Context: { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands o...
 #: reading_wrapped.lua:86
@@ -3281,6 +3725,18 @@ msgstr "Masukkan kunci API Google Books yang valid tanpa spasi."
 #: metadata_settings.lua:106
 msgid "Enter a valid Hardcover token without spaces."
 msgstr "Masukkan token Hardcover yang valid tanpa spasi."
+
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/infomessage"):new{ text = _("Enter a valid Suwayomi password without spaces."), })
+#: manga_settings.lua:162
+msgid "Enter a valid Suwayomi password without spaces."
+msgstr ""
+
+#. Type: label
+#. Context: input = current, input_hint = _("Enter a value"), button_text = _("Apply"),
+#: filter_screen.lua:221
+msgid "Enter a value"
+msgstr ""
 
 #. Type: description
 #. Context: Penjelasan untuk membantu pengguna pada editor metadata buku.
@@ -3408,6 +3864,12 @@ msgstr "Ekstrak metadata"
 msgid "Extras"
 msgstr "Ekstra"
 
+#. Type: error
+#. Context: local error_text = trim(row.error) return error_text ~= "" and (_("Failed: %s"):format(error_text)) or _("Failed"), "!" end
+#: downloads_screen.lua:88 chapter_row.lua:27
+msgid "Failed"
+msgstr ""
+
 #. Type: message
 #. Context: Pesan untuk pengguna pada menu jaringan Wi-Fi serta dialog koneksi dan dialog koneksi Wi-Fi pada Kobo.
 #: network_switcher.lua:479 kobo.lua:188 kobo.lua:285
@@ -3450,6 +3912,12 @@ msgstr "Gagal mengatur sampul folder."
 msgid "Failed to submit report: "
 msgstr "Gagal mengirim laporan: "
 
+#. Type: error
+#. Context: local error_text = trim(row.error) return error_text ~= "" and (_("Failed: %s"):format(error_text)) or _("Failed"), "!" end
+#: downloads_screen.lua:88
+msgid "Failed: %s"
+msgstr ""
+
 #. Type: title
 #. Context: local share = percent(author.duration) add(with_covers({ title = _("Favorite author"), icon = icon("tab_authors"), stat = author.name, stat_label = T(_("%1 of reading time"), fmt_time(author.duration)),
 #: reading_wrapped.lua:376
@@ -3479,6 +3947,12 @@ msgstr "Pakis"
 #: native_menu.lua:6
 msgid "File browser"
 msgstr "Peramban berkas"
+
+#. Type: message
+#. Context: if retried then UIManager:show(Notification:new{ text = _("File missing — re-downloading…") }) else
+#: downloads_screen.lua:225
+msgid "File missing — re-downloading…"
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tombol Pengaturan Cepat.
@@ -3540,6 +4014,18 @@ msgstr "Filter"
 msgid "Filter by status"
 msgstr "Filter berdasarkan status"
 
+#. Type: title
+#. Context: local title_text = source_title(opts.source) local stack = { { path = {}, nodes = defs, title = _("Filters") } } local closed = false
+#: browse_screen.lua:365 filter_screen.lua:36 filter_screen.lua:96 filter_screen.lua:259 filter_screen.lua:284
+msgid "Filters"
+msgstr ""
+
+#. Type: format
+#. Context: end local filters_text = count > 0 and _("Filters (%d)"):format(count) or _("Filters") local specs = {
+#: browse_screen.lua:365
+msgid "Filters (%d)"
+msgstr ""
+
 #. Type: label
 #. Context: Teks penanda atau keterangan pada editor metadata buku.
 #: metadata_editor.lua:681 metadata_editor.lua:920 metadata_editor.lua:1046
@@ -3581,6 +4067,30 @@ msgstr "Gambar sampul pertama"
 #: author_sort.lua:59 home_settings.lua:1188
 msgid "First name"
 msgstr "Nama depan"
+
+#. Type: setting
+#. Context: text_func = function() return _("Fit mode") .. ": " .. (reader.fit == "page" and _("Fit page") or _("Fit width"))
+#: manga_settings.lua:443
+msgid "Fit mode"
+msgstr ""
+
+#. Type: label
+#. Context: text_func = function() return _("Fit mode (paged)") .. ": " .. (current.fit == "page" and _("Fit page") or _("Fit width"))
+#: reader_settings_screen.lua:91
+msgid "Fit mode (paged)"
+msgstr ""
+
+#. Type: setting
+#. Context: { text = _("Fit page"), radio = true,
+#: reader_settings_screen.lua:92 manga_settings.lua:305 manga_settings.lua:444
+msgid "Fit page"
+msgstr ""
+
+#. Type: setting
+#. Context: { text = _("Fit width"), radio = true,
+#: reader_settings_screen.lua:92 manga_settings.lua:296 manga_settings.lua:444
+msgid "Fit width"
+msgstr ""
 
 #. Type: message
 #. Context: { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.hug...
@@ -3635,6 +4145,12 @@ msgstr "Folder"
 #: app_launcher_settings.lua:782
 msgid "Folder buttons"
 msgstr "Tombol folder"
+
+#. Type: description
+#. Context: title = _("Downloads folder"), description = _("Folder for downloaded CBZ files. Leave empty to use <library>/Manga."), value = downloads.directory or "",
+#: manga_settings.lua:544
+msgid "Folder for downloaded CBZ files. Leave empty to use <library>/Manga."
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tampilan dan perilaku pustaka.
@@ -3810,6 +4326,18 @@ msgstr "Umum"
 msgid "Genres"
 msgstr "Genre"
 
+#. Type: format
+#. Context: end local text = _("Genres: %s"):format(table.concat(shown, " · ")) if #detail_ref.genres > max_genres then
+#: detail_screen.lua:494
+msgid "Genres: %s"
+msgstr ""
+
+#. Type: setting
+#. Context: en = _("English"), de = _("German"), }
+#: manga_settings.lua:236
+msgid "German"
+msgstr ""
+
 #. Type: label
 #. Context: Teks penanda atau keterangan pada panduan penyiapan dan antarmuka ZenOS.
 #: quickstart_screen.lua:544 quickstart_screen.lua:587 zen_screen.lua:373 zen_screen.lua:379
@@ -3911,6 +4439,18 @@ msgstr "Token API Hardcover"
 #: battery_page.lua:514 battery_stats_menu.lua:78
 msgid "Health"
 msgstr "Kesehatan"
+
+#. Type: label
+#. Context: if value == "COMPLETED" then return _("Completed") end if value == "HIATUS" then return _("Hiatus") end if value == "CANCELLED" then return _("Cancelled") end
+#: detail_screen.lua:112
+msgid "Hiatus"
+msgstr ""
+
+#. Type: button
+#. Context: ok_text = _("Zen Bluetooth"), cancel_text = _("HID Passthrough"), ok_callback = function()
+#: incompatible_plugins_check.lua:220
+msgid "HID Passthrough"
+msgstr ""
 
 #. Type: setting
 #. Context: sub_item_table = choices(cfg.details, entry[1], { { "auto", _("Auto") }, { "show", _("Show") }, { "hide", _("Hide") }, }, "auto"),
@@ -4134,6 +4674,12 @@ msgstr "Ikon: %1"
 msgid "Icons"
 msgstr "Ikon"
 
+#. Type: label
+#. Context: or value == "EXCLUDE" and _("Exclude") or _("Ignore") items[#items + 1] = {
+#: filter_screen.lua:119
+msgid "Ignore"
+msgstr ""
+
 #. Type: setting
 #. Context: { text = _("Image minimap"), checked_func = function() return settings.minimap end,
 #: pin_settings.lua:72
@@ -4157,6 +4703,12 @@ msgstr "Gambar: "
 #: interface_settings.lua:424
 msgid "Image: none"
 msgstr "Gambar: tidak ada"
+
+#. Type: label
+#. Context: local label = state.favorite and (icons.fav_remove .. " " .. _("In favorites")) or (icons.fav_add .. " " .. _("Add to favorites"))
+#: detail_screen.lua:258 detail_screen.lua:472
+msgid "In favorites"
+msgstr ""
 
 #. Type: action
 #. Context: rows[1] = { { text = _("Include") .. (mode == "include" and " ✓" or ""), callback = function() UIManager:close(picker); show_facet(pbw, key, title, "include")
@@ -4398,6 +4950,18 @@ msgstr "Kata kunci"
 msgid "Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Uninstall it and restart the Kindle? Remotes and controllers will need pairing again."
 msgstr "Kindle HID Passthrough terpasang dan bertentangan dengan Bluetooth di ZenOS. Copot pemasangannya dan mulai ulang Kindle? Remote dan pengontrol perlu dipasangkan lagi."
 
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/confirmbox"):new{ text = _("Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Which one should handle your Bluetooth devices?") .. "\n\n" .. _("Zen Bluetooth uninstalls Kindle HI...
+#: incompatible_plugins_check.lua:216
+msgid "Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Which one should handle your Bluetooth devices?"
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/confirmbox"):new{ text = _("Kindle HID Passthrough was uninstalled. After the restart, set up your Bluetooth devices in Zen Settings > General > Bluetooth."), dismissable = false,
+#: kindle.lua:121
+msgid "Kindle HID Passthrough was uninstalled. After the restart, set up your Bluetooth devices in Zen Settings > General > Bluetooth."
+msgstr ""
+
 #. Type: title
 #. Context: Nama pengaturan pada pengaturan bilah navigasi. Teks penanda atau keterangan pada tab navigasi dan tombol Pengaturan Cepat dan menu konteks buku dan folder. Teks ini juga digunakan di bagian lain ZenOS.
 #: nav_button_model.lua:16 context_menu_file_dialog.lua:521 context_menu_file_dialog.lua:967 kindle_virtual_library.lua:429 kindle_virtual_library.lua:476 navbar.lua:259 navbar_settings.lua:170
@@ -4566,6 +5130,12 @@ msgstr "Item kiri"
 msgid "Left stick"
 msgstr "Tongkat kiri"
 
+#. Type: setting
+#. Context: { text = _("Left to right"), radio = true,
+#: reader_settings_screen.lua:82 manga_settings.lua:285 manga_settings.lua:437
+msgid "Left to right"
+msgstr ""
+
 #. Type: label
 #. Context: if Settings.syncedMargins(ui, "h_page_margins") then option("h_page_margins", true, _("Left/Right")) else
 #: reader_controls.lua:225
@@ -4589,6 +5159,12 @@ msgstr "Pustaka"
 #: background.lua:53
 msgid "Library background was disabled because the image file was not found."
 msgstr "Latar belakang pustaka dinonaktifkan karena berkas gambar tidak ditemukan."
+
+#. Type: setting
+#. Context: local shown = configured ~= "" and configured or (_("Library folder") .. "/Manga") return _("Downloads folder") .. ": "
+#: manga_settings.lua:536
+msgid "Library folder"
+msgstr ""
 
 #. Type: title
 #. Context: Judul atau tajuk pada panduan penyiapan.
@@ -4651,10 +5227,58 @@ msgid "Load more"
 msgstr "Muat lebih banyak"
 
 #. Type: message
+#. Context: local push_enabled = server.push_read_state ~= false local ok_run, result, err = pcall(loading.run, _("Loading chapters…"), function() local list, fetch_err = refresh_chapters(client, manga_id, push_enabled)
+#: chapters_screen.lua:604
+msgid "Loading chapters…"
+msgstr ""
+
+#. Type: message
+#. Context: local chapter = target.chapter local ok_run, result, err = pcall(loading.run, _("Loading chapter…"), function() local prepared, prep_err = prepare_chapter(state.client, state.server, chapter, {
+#: reader_screen.lua:813 reader_screen.lua:1370
+msgid "Loading chapter…"
+msgstr ""
+
+#. Type: message
+#. Context: local filters_doc, filter_vars = queries.sourceFilters(source.id) local filters_data = loading.run(_("Loading filters…"), function() return client:graphql(filters_doc, filter_vars)
+#: browse_screen.lua:194 browse_screen.lua:617
+msgid "Loading filters…"
+msgstr ""
+
+#. Type: message
+#. Context: source.id, initial_type, 1, initial_query, initial_changes) local data, err = loading.run(_("Loading manga…"), function() return client:graphql(initial_doc, initial_vars)
+#: browse_screen.lua:218 browse_screen.lua:290
+msgid "Loading manga…"
+msgstr ""
+
+#. Type: message
+#. Context: if not state.page_source then return end local ok_run, result, err = pcall(loading.run, _("Loading page…"), function() local path, download_err = state.page_source:get(target + 1)
+#: reader_screen.lua:757 reader_screen.lua:916 reader_screen.lua:977
+msgid "Loading page…"
+msgstr ""
+
+#. Type: message
+#. Context: local client = Client.new(server) local ok_run, result, err = pcall(loading.run, _("Loading series…"), function() if server.push_read_state ~= false then
+#: detail_screen.lua:184
+msgid "Loading series…"
+msgstr ""
+
+#. Type: message
+#. Context: local client = Client.new(server) local sources, err = loading.run(_("Loading sources…"), function() local data, request_err = client:graphql(queries.sources())
+#: sources_screen.lua:27
+msgid "Loading sources…"
+msgstr ""
+
+#. Type: message
 #. Context: if next(session.text_filters) then summary[#summary + 1] = _("Text") end if session.loading then summary[#summary + 1] = _("Loading…") end local standalone = pbw._zen_standalone
 #: annotation_viewer.lua:454
 msgid "Loading…"
 msgstr "Memuat…"
+
+#. Type: label
+#. Context: if type(source.lang) == "string" and source.lang ~= "" then parts[#parts + 1] = source.lang == "localsourcelang" and _("Local") or source.lang:upper() end
+#: sources_model.lua:47
+msgid "Local"
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada panel Pengaturan Cepat dan pengaturan tombol Pengaturan Cepat.
@@ -4685,6 +5309,12 @@ msgstr "Mode kuncian"
 #: annotation_settings.lua:43
 msgid "Long"
 msgstr "Panjang"
+
+#. Type: setting
+#. Context: { text = _("Long strip"), radio = true,
+#: reader_settings_screen.lua:72 manga_settings.lua:265 manga_settings.lua:430
+msgid "Long strip"
+msgstr ""
 
 #. Type: label
 #. Context: Teks penanda atau keterangan pada layar baca.
@@ -4746,11 +5376,23 @@ msgstr "Kelola profil"
 msgid "Manga"
 msgstr "Manga"
 
+#. Type: message
+#. Context: and ok_queries and type(queries) == "table" and type(queries.aboutServer) == "function") then show(_("Manga API is not available.")) return
+#: manga_settings.lua:199 manga_settings.lua:205
+msgid "Manga API is not available."
+msgstr ""
+
 #. Type: dialog
 #. Context: Isi dialog yang ditampilkan pada bilah navigasi pustaka.
 #: navbar.lua:1282
 msgid "Manga folder not found: "
 msgstr "Folder manga tidak ditemukan: "
+
+#. Type: title
+#. Context: picker = require("common/ui/zen_menu_picker"){ title = _("Manga Sources"), items = items,
+#: sources_screen.lua:112
+msgid "Manga Sources"
+msgstr ""
 
 #. Type: label
 #. Context: local items = { { text = _("Map a button"), keep_menu_open = true, icon_file = GlyphIcons.iconPath("plus"),
@@ -4763,6 +5405,18 @@ msgstr "Petakan tombol"
 #: bluetooth_switcher.lua:182 bluetooth_switcher.lua:224
 msgid "Map buttons"
 msgstr "Tombol peta"
+
+#. Type: status
+#. Context: else message = is_read and _("Marked as read") or _("Marked as unread") end
+#: chapters_screen.lua:377 chapters_screen.lua:380
+msgid "Marked as read"
+msgstr ""
+
+#. Type: status
+#. Context: else message = is_read and _("Marked as read") or _("Marked as unread") end
+#: chapters_screen.lua:377 chapters_screen.lua:380
+msgid "Marked as unread"
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan penyedia metadata buku.
@@ -4931,6 +5585,18 @@ msgstr "menit"
 #: extras_settings.lua:217
 msgid "Missing: %1"
 msgstr "Hilang: %1"
+
+#. Type: action
+#. Context: specs[#specs + 1] = { text = state.browse_type == "LATEST" and _("Mode: Latest") or _("Mode: Popular"), callback = toggle_mode,
+#: browse_screen.lua:378
+msgid "Mode: Latest"
+msgstr ""
+
+#. Type: action
+#. Context: specs[#specs + 1] = { text = state.browse_type == "LATEST" and _("Mode: Latest") or _("Mode: Popular"), callback = toggle_mode,
+#: browse_screen.lua:378
+msgid "Mode: Popular"
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan statistik membaca.
@@ -5359,10 +6025,34 @@ msgid "No changelog provided."
 msgstr "Tidak ada log perubahan disediakan."
 
 #. Type: message
+#. Context: local message = TextWidget:new{ text = _("No chapters found for this series."), face = Font:getFace("infofont", 20),
+#: chapters_screen.lua:438
+msgid "No chapters found for this series."
+msgstr ""
+
+#. Type: message
+#. Context: if not state.read_target then UIManager:show(Notification:new{ text = _("No chapters to read.") }) return
+#: detail_screen.lua:331
+msgid "No chapters to read."
+msgstr ""
+
+#. Type: message
 #. Context: Pesan untuk pengguna pada layar baca.
 #: book_info_widget.lua:321
 msgid "No description."
 msgstr "Tidak ada deskripsi."
+
+#. Type: message
+#. Context: local message = TextBoxWidget:new{ text = _("No downloads yet.") .. "\n\n" .. _("Open a series, go to its chapter list and tap the download icon next to a chapter. Downloaded chapters are saved as CBZ books in your library and can be rea...
+#: downloads_screen.lua:298
+msgid "No downloads yet."
+msgstr ""
+
+#. Type: message
+#. Context: local message = TextBoxWidget:new{ text = _("No favorites yet.") .. "\n\n" .. _("Open a series from a source and tap Add to favorites."),
+#: library_screen.lua:242
+msgid "No favorites yet."
+msgstr ""
 
 #. Type: message
 #. Context: Pesan untuk pengguna pada layar baca.
@@ -5389,6 +6079,24 @@ msgid "No launchable plugin menus found"
 msgstr "Tidak ada menu plugin yang dapat diluncurkan ditemukan"
 
 #. Type: message
+#. Context: and _("No manga matches the current filters or search.") or _("No manga found for this source.") local hint = is_filtered
+#: browse_screen.lua:421
+msgid "No manga found for this source."
+msgstr ""
+
+#. Type: message
+#. Context: local message = is_filtered and _("No manga matches the current filters or search.") or _("No manga found for this source.")
+#: browse_screen.lua:420
+msgid "No manga matches the current filters or search."
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/confirmbox"):new{ text = _("No manga server is configured. Set the Suwayomi server URL in Manga settings."), ok_text = _("Set up server"),
+#: init.lua:56
+msgid "No manga server is configured. Set the Suwayomi server URL in Manga settings."
+msgstr ""
+
+#. Type: message
 #. Context: Pesan untuk pengguna pada editor metadata buku.
 #: metadata_editor.lua:177
 msgid "No metadata matches were found."
@@ -5411,6 +6119,12 @@ msgstr "Tidak ada penyedia metadata diaktifkan. Buka pengaturan?"
 #: zen_bugreporter.lua:237
 msgid "No network connection. Please connect to Wi-Fi and try again."
 msgstr "Tidak ada koneksi jaringan. Silakan hubungkan ke Wi-Fi dan coba lagi."
+
+#. Type: message
+#. Context: elseif kind == "no_pages" then return _("No pages found for this chapter.") elseif kind == "too_large" then
+#: errors.lua:32
+msgid "No pages found for this chapter."
+msgstr ""
 
 #. Type: message
 #. Context: Pesan untuk pengguna pada halaman beranda dan widget-nya.
@@ -5447,6 +6161,18 @@ msgstr "Belum ada statistik pembacaan."
 #: reading_wrapped.lua:186
 msgid "No schedule. Just books, whenever."
 msgstr "Tidak ada jadwal. Hanya buku, kapan pun."
+
+#. Type: dialog
+#. Context: and _("No sources — install extensions on your Suwayomi server.") or _("No sources match the current language/NSFW filters.") UIManager:show(ConfirmBox:new{
+#: sources_screen.lua:60
+msgid "No sources match the current language/NSFW filters."
+msgstr ""
+
+#. Type: message
+#. Context: local message = #sources == 0 and _("No sources — install extensions on your Suwayomi server.") or _("No sources match the current language/NSFW filters.")
+#: sources_screen.lua:59
+msgid "No sources — install extensions on your Suwayomi server."
+msgstr ""
 
 #. Type: dialog
 #. Context: Isi dialog yang ditampilkan pada menu tindakan untuk gestur dan pintasan. Pesan untuk pengguna pada layar baca.
@@ -5580,6 +6306,12 @@ msgstr "NotionSync"
 msgid "now"
 msgstr "Sekarang"
 
+#. Type: label
+#. Context: end if source.is_nsfw then parts[#parts + 1] = _("NSFW") end return table.concat(parts, " · ")
+#: sources_model.lua:49
+msgid "NSFW"
+msgstr ""
+
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tampilan dan perilaku layar baca.
 #: reader_settings.lua:585
@@ -5591,6 +6323,12 @@ msgstr "dari"
 #: status_bar.lua:358 incognito_mode.lua:248 bluetooth_switcher.lua:343 network_switcher.lua:938 network_switcher.lua:956 network_switcher.lua:1025 reader_controls.lua:876 reader_top_status_bar.lua:205 library_settings.lua:1201 reader_settings.lua:1837 home_settings.lua:589 home_settings.lua:600
 msgid "Off"
 msgstr "Mati"
+
+#. Type: message
+#. Context: if kind == "offline" then return _("Offline — could not reach the manga server.") elseif kind == "unauthorized" then
+#: errors.lua:8
+msgid "Offline — could not reach the manga server."
+msgstr ""
 
 #. Type: button
 #. Context: Teks pada tombol di formulir laporan bug. Nama tindakan yang dapat dijalankan pada peringatan bahwa CoverBrowser diperlukan. Teks pada tombol di layar pembaruan ZenOS. Teks ini juga digunakan di bagian lain ZenOS.
@@ -5659,6 +6397,18 @@ msgid "One per line"
 msgstr "Satu per baris"
 
 #. Type: label
+#. Context: local value = trim(status):upper() if value == "ONGOING" then return _("Ongoing") end if value == "COMPLETED" then return _("Completed") end
+#: detail_screen.lua:110
+msgid "Ongoing"
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Online manga is not available."), })
+#: navbar.lua:1297
+msgid "Online manga is not available."
+msgstr ""
+
+#. Type: label
 #. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
 #: menus.lua:108
 msgid "Only for books without their own setting:"
@@ -5706,6 +6456,18 @@ msgstr "Buka"
 msgid "Open a book to see every reader menu, such as those under Typesetting and Navigation."
 msgstr "Buka buku untuk melihat semua menu pembaca, seperti yang ada di bawah Pengaturan Huruf dan Navigasi."
 
+#. Type: message
+#. Context: text = _("No favorites yet.") .. "\n\n" .. _("Open a series from a source and tap Add to favorites."), face = Font:getFace("infofont", 20),
+#: library_screen.lua:243
+msgid "Open a series from a source and tap Add to favorites."
+msgstr ""
+
+#. Type: message
+#. Context: text = _("No downloads yet.") .. "\n\n" .. _("Open a series, go to its chapter list and tap the download icon next to a chapter. Downloaded chapters are saved as CBZ books in your library and can be read offline."), face = Font:getFace("...
+#: downloads_screen.lua:299
+msgid "Open a series, go to its chapter list and tap the download icon next to a chapter. Downloaded chapters are saved as CBZ books in your library and can be read offline."
+msgstr ""
+
 #. Type: setting
 #. Context: local function double_tap() return select(2, BookOpenTap.tapActions(config.developer)) end local tap_action_text = { open = _("Open book"), menu = _("Open context menu"), none = _("Nothing") } -- Pickers store only the single-tap action;...
 #: library_settings.lua:1267
@@ -5736,6 +6498,12 @@ msgstr "Buka halaman token Hardcover"
 msgid "Open Library"
 msgstr "Open Library"
 
+#. Type: button
+#. Context: text = message, ok_text = _("Open Manga settings"), cancel_text = _("Close"),
+#: sources_screen.lua:63
+msgid "Open Manga settings"
+msgstr ""
+
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tombol dan halaman peluncur.
 #: app_launcher_settings.lua:1113
@@ -5747,6 +6515,12 @@ msgstr "Buka menu ke Peluncur"
 #: book_status.lua:188
 msgid "Open next file"
 msgstr "Buka berkas berikutnya"
+
+#. Type: setting
+#. Context: { text = _("Open Online Manga"), checked_func = function() return config.navbar.manga_action == "online" end,
+#: navbar_settings.lua:1223
+msgid "Open Online Manga"
+msgstr ""
 
 #. Type: label
 #. Context: library = { { "open_previous_document", true, _("Open previous document") }, { "zen_ui_show_home", true }, { "zen_ui_show_library", true }, { "zen_ui_show_stats", true },
@@ -5952,6 +6726,30 @@ msgstr "Peramban Halaman"
 msgid "Page browser"
 msgstr "Peramban halaman"
 
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/infomessage"):new{ text = removed > 0 and _("Page cache cleared.") or _("Page cache is already empty."),
+#: manga_settings.lua:568
+msgid "Page cache cleared."
+msgstr ""
+
+#. Type: message
+#. Context: text = removed > 0 and _("Page cache cleared.") or _("Page cache is already empty."), })
+#: manga_settings.lua:569
+msgid "Page cache is already empty."
+msgstr ""
+
+#. Type: setting
+#. Context: text_func = function() return _("Page cache limit") .. ": " .. T(_("%1 MB"), tostring(performance.cache.page_max_mb))
+#: manga_settings.lua:507
+msgid "Page cache limit"
+msgstr ""
+
+#. Type: label
+#. Context: [24] = _("Volume up"), [25] = _("Volume down"), [27] = _("Camera"), [82] = _("Menu"), [84] = _("Search"), [92] = _("Page up"), [93] = _("Page down"), [62] = _("Space"), [61] = "Tab", [66] = "Enter", [67] = "Backspace", [111] = "Esc", [11...
+#: hid_pads.lua:31
+msgid "Page down"
+msgstr ""
+
 #. Type: label
 #. Context: KEYS = { { "LPgFwd", _("Page forward") }, { "LPgBack", _("Page back") }, { "Up", _("Up") }, { "Down", _("Down") }, { "Left", _("Left") }, { "Right", _("Right") },
 #: hid_keys.lua:14
@@ -5976,11 +6774,23 @@ msgstr "Format nomor halaman"
 msgid "Page stream"
 msgstr "Aliran halaman"
 
+#. Type: label
+#. Context: [24] = _("Volume up"), [25] = _("Volume down"), [27] = _("Camera"), [82] = _("Menu"), [84] = _("Search"), [92] = _("Page up"), [93] = _("Page down"), [62] = _("Space"), [61] = "Tab", [66] = "Enter", [67] = "Backspace", [111] = "Esc", [11...
+#: hid_pads.lua:31
+msgid "Page up"
+msgstr ""
+
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tampilan dan perilaku pustaka.
 #: library_settings.lua:994
 msgid "Page x / y"
 msgstr "Halaman x / y"
+
+#. Type: setting
+#. Context: { text = _("Paged"), radio = true,
+#: reader_settings_screen.lua:72 manga_settings.lua:256 manga_settings.lua:430
+msgid "Paged"
+msgstr ""
 
 #. Type: unit
 #. Context: Satuan ukuran atau waktu yang ditampilkan pada pengaturan target membaca serta widget-nya di beranda, halaman statistik membaca, dan pengaturan tombol dan halaman peluncur. Teks ini juga digunakan di bagian lain ZenOS.
@@ -6047,6 +6857,12 @@ msgstr "Berpasangan"
 #: advanced_settings.lua:38
 msgid "Partial pages refresh"
 msgstr "Penyegaran halaman sebagian"
+
+#. Type: setting
+#. Context: text_func = function() return _("Password") .. ": " .. M.maskedPassword(MangaPassword.get()) end,
+#: manga_settings.lua:352
+msgid "Password"
+msgstr ""
 
 #. Type: label
 #. Context: Teks penanda atau keterangan pada menu jaringan Wi-Fi serta dialog koneksi.
@@ -6222,6 +7038,12 @@ msgstr "Posisi"
 msgid "Prefer large covers"
 msgstr "Lebih suka sampul yang besar."
 
+#. Type: setting
+#. Context: local value = performance.preload_pages return _("Preload pages (paged)") .. ": " .. (value == 0 and _("Off") or T(_("%1 pages"), value))
+#: manga_settings.lua:459
+msgid "Preload pages (paged)"
+msgstr ""
+
 #. Type: title
 #. Context: Judul atau tajuk pada pengaturan jadwal perangkat dan layar tidur, pengaturan tampilan dan perilaku layar baca, dan pengaturan tata letak dan widget beranda.
 #: global_settings.lua:298 reader_settings.lua:1408 home_settings.lua:2049 home_settings.lua:2127
@@ -6246,6 +7068,12 @@ msgstr "Tekan"
 msgid "Press a button on %1…"
 msgstr "Tekan tombol pada %1…"
 
+#. Type: message
+#. Context: require("modules/menu/bluetooth_keys").show({ address = "android", name = _("Map buttons"), prompt = _("Press a button…"), }, plugin)
+#: general_settings.lua:72
+msgid "Press a button…"
+msgstr ""
+
 #. Type: label
 #. Context: Teks penanda atau keterangan pada panduan penyiapan dan bilah navigasi pustaka.
 #: quickstart_screen.lua:519 navbar.lua:344
@@ -6263,6 +7091,12 @@ msgstr "Pratinjau"
 #: annotation_settings.lua:42
 msgid "Preview length"
 msgstr "Panjang pratinjau"
+
+#. Type: button
+#. Context: local prev_button = Button:new{ text = _("Previous"), enabled = state.page > 1,
+#: browse_screen.lua:511 chapters_screen.lua:491 downloads_screen.lua:359 library_screen.lua:320
+msgid "Previous"
+msgstr ""
 
 #. Type: label
 #. Context: { "page_jmp", 1, _("Next page") }, { "page_jmp", -1, _("Previous page") }, { "next_chapter", true, _("Next chapter") }, { "prev_chapter", true, _("Previous chapter") }, { "zen_ui_show_toc", true }, { "zen_ui_show_book_switcher", true },
@@ -6318,6 +7152,12 @@ msgstr "Bilah progres"
 msgid "Progress labels"
 msgstr "Label progres"
 
+#. Type: message
+#. Context: UIManager:show(Notification:new{ text = _("Progress saved locally; sync will retry later."), })
+#: reader_screen.lua:548
+msgid "Progress saved locally; sync will retry later."
+msgstr ""
+
 #. Type: dialog
 #. Context: Isi dialog yang ditampilkan pada peringatan ketidakcocokan plugin.
 #: incompatible_plugins_check.lua:218
@@ -6330,11 +7170,23 @@ msgstr "Project: Title tidak kompatibel dengan ZenOS."
 msgid "Publisher"
 msgstr "Penerbit"
 
+#. Type: label
+#. Context: if value == "CANCELLED" then return _("Cancelled") end if value == "PUBLISHING" then return _("Publishing") end if value == "" or value == "UNKNOWN" then return nil end
+#: detail_screen.lua:114
+msgid "Publishing"
+msgstr ""
+
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tampilan dan perilaku layar baca.
 #: reader_settings.lua:106
 msgid "Purple"
 msgstr "Ungu"
+
+#. Type: setting
+#. Context: { text = _("Push read state"), checked_func = function() return server.push_read_state ~= false end,
+#: manga_settings.lua:420
+msgid "Push read state"
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada panel Pengaturan Cepat.
@@ -6347,6 +7199,18 @@ msgstr "Teka-teki"
 #: reading_wrapped.lua:93
 msgid "Quality over quantity. Very dignified."
 msgstr "Kualitas lebih penting daripada kuantitas. Sangat bermartabat."
+
+#. Type: label
+#. Context: elseif row.state == "queued" then return _("Queued"), "…" elseif row.state == "downloading" then
+#: downloads_screen.lua:79 chapter_row.lua:21
+msgid "Queued"
+msgstr ""
+
+#. Type: message
+#. Context: elseif row.state == "queued" then UIManager:show(Notification:new{ text = _("Queued — hold to cancel.") }) else
+#: downloads_screen.lua:244
+msgid "Queued — hold to cancel."
+msgstr ""
 
 #. Type: title
 #. Context: Judul atau tajuk pada panduan penyiapan.
@@ -6444,6 +7308,12 @@ msgstr "Rentang"
 msgid "Rating"
 msgstr "Peringkat"
 
+#. Type: label
+#. Context: local target = state.read_target button:setText(icons.reading .. " " .. (target and target.label or _("Read")), state.info_w)
+#: detail_screen.lua:267 detail_screen.lua:480 reader_model.lua:168 reader_model.lua:180
+msgid "Read"
+msgstr ""
+
 #. Type: action
 #. Context: Teks pada tombol di penjelajah katalog buku daring.
 #: opds_browser.lua:2212
@@ -6492,6 +7362,12 @@ msgstr "Tindakan pembaca"
 msgid "Reader controls"
 msgstr "Kontrol pembaca"
 
+#. Type: title
+#. Context: name = "manga_reader_settings", title = _("Reader settings"), item_table = {
+#: reader_settings_screen.lua:67
+msgid "Reader settings"
+msgstr ""
+
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tampilan dan perilaku layar baca.
 #: reader_settings.lua:1263
@@ -6528,6 +7404,12 @@ msgstr "Hari-hari membaca"
 msgid "Reading days per book on average"
 msgstr "Rata-rata hari membaca per buku"
 
+#. Type: setting
+#. Context: text_func = function() return _("Reading direction") .. ": " .. (reader.direction == "ltr" and _("Left to right") or _("Right to left"))
+#: reader_settings_screen.lua:81 manga_settings.lua:436
+msgid "Reading direction"
+msgstr ""
+
 #. Type: title
 #. Context: return { title = _("Reading Font"), description = _("Applies to every book, replacing the font each book had saved."),
 #: quickstart_pages.lua:629
@@ -6545,6 +7427,12 @@ msgstr "Target membaca"
 #: home_settings.lua:2219
 msgid "Reading goals font size"
 msgstr "Ukuran font target membaca"
+
+#. Type: setting
+#. Context: text_func = function() return _("Reading mode") .. ": " .. (reader.mode == "strip" and _("Long strip") or _("Paged"))
+#: reader_settings_screen.lua:71 manga_settings.lua:429
+msgid "Reading mode"
+msgstr ""
 
 #. Type: title
 #. Context: -- The books read in the winning hours; an all-day reader gets the year's top books. add(with_covers({ title = _("Reading rhythm"), icon = icon(band.icon), stat = band.label, stat_label = band.range, description = any(band.quips) }, band...
@@ -6654,6 +7542,12 @@ msgstr "Dokumen mengalir ulang (epub, fb2, txt…)"
 msgid "Refresh"
 msgstr "Segarkan"
 
+#. Type: message
+#. Context: state.updating = true local ok_run, result, err = pcall(loading.run, _("Refreshing chapters…"), function() local list, fetch_err = refresh_chapters(state.client, state.manga_id,
+#: chapters_screen.lua:211
+msgid "Refreshing chapters…"
+msgstr ""
+
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tata letak dan widget beranda.
 #: home_settings.lua:788 home_settings.lua:1665
@@ -6744,11 +7638,23 @@ msgstr "Hapus buku ini dari arsip?"
 msgid "Remove this book from history?"
 msgstr "Hapus buku ini dari riwayat?"
 
+#. Type: message
+#. Context: else text = _("Remove this failed download from the list?") ok_text = _("Remove")
+#: downloads_screen.lua:262
+msgid "Remove this failed download from the list?"
+msgstr ""
+
 #. Type: dialog
 #. Context: Isi dialog yang ditampilkan pada pengaturan tampilan dan perilaku pustaka.
 #: library_settings.lua:1149
 msgid "Remove this folder from additional home folders?"
 msgstr "Hapus folder ini dari folder beranda tambahan?"
+
+#. Type: label
+#. Context: UIManager:setDirty(screen, "ui") UIManager:show(Notification:new{ text = _("Removed from favorites") }) else
+#: detail_screen.lua:287
+msgid "Removed from favorites"
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tata letak dan widget beranda. Teks penanda atau keterangan pada menu koleksi buku dan menu konteks buku dan folder.
@@ -6810,6 +7716,12 @@ msgstr "Atur ulang Kontrol ke bawaan?"
 msgid "Reset End of book settings to defaults?"
 msgstr "Atur ulang pengaturan akhir buku ke pengaturan default?"
 
+#. Type: label
+#. Context: items[#items + 1] = { text = icons.clear .. " " .. _("Reset filters"), dim = not filters_model.has_overrides(working),
+#: filter_screen.lua:78
+msgid "Reset filters"
+msgstr ""
+
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tampilan antarmuka.
 #: interface_settings.lua:317
@@ -6821,6 +7733,12 @@ msgstr "Atur ulang font"
 #: interface_settings.lua:322
 msgid "Reset font family and size to default?"
 msgstr "Atur ulang jenis dan ukuran font ke bawaan?"
+
+#. Type: action
+#. Context: { text = _("Reset series settings"), callback = reset,
+#: reader_settings_screen.lua:110
+msgid "Reset series settings"
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tampilan dan perilaku pustaka.
@@ -6930,6 +7848,18 @@ msgstr "Memulihkan metadata gagal."
 msgid "Resume from page"
 msgstr "Lanjutkan dari halaman"
 
+#. Type: button
+#. Context: text = errors.message(err), ok_text = _("Retry"), cancel_text = _("Close"),
+#: browse_screen.lua:59 chapters_screen.lua:50 detail_screen.lua:55 reader_screen.lua:73 sources_screen.lua:45
+msgid "Retry"
+msgstr ""
+
+#. Type: message
+#. Context: if retried then UIManager:show(Notification:new{ text = _("Retrying download…") }) else
+#: chapters_screen.lua:302 downloads_screen.lua:237
+msgid "Retrying download…"
+msgstr ""
+
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan fitur tambahan dan integrasi.
 #: extras_settings.lua:154
@@ -6971,6 +7901,12 @@ msgstr "Item kanan"
 #: hid_pads.lua:26
 msgid "Right stick"
 msgstr "Tuas kanan"
+
+#. Type: setting
+#. Context: { text = _("Right to left"), radio = true,
+#: reader_settings_screen.lua:82 manga_settings.lua:276 manga_settings.lua:437
+msgid "Right to left"
+msgstr ""
 
 #. Type: title
 #. Context: Judul atau tajuk pada pengaturan tombol Pengaturan Cepat. Nama pengaturan pada panel Pengaturan Cepat.
@@ -7092,6 +8028,12 @@ msgstr "Menyimpan metadata gagal."
 msgid "Saving metadata…"
 msgstr "Menyimpan metadata…"
 
+#. Type: message
+#. Context: else local ok_run, result = pcall(loading.run, _("Saving progress…"), function() local pushed, remaining, flush_err = sync.flush(state.client)
+#: reader_screen.lua:531
+msgid "Saving progress…"
+msgstr ""
+
 #. Type: title
 #. Context: return { title = _("Scaling"), description = _("Font sizes set by hand can end up too small or too large, most of all on low-DPI screens.") .. "\n\n"
 #: quickstart_pages.lua:677
@@ -7171,6 +8113,12 @@ msgid "Search"
 msgstr "Cari"
 
 #. Type: title
+#. Context: dialog = createZenDialog{ title = _("Search %s"):format(state.label), input = state.query,
+#: browse_screen.lua:641
+msgid "Search %s"
+msgstr ""
+
+#. Type: title
 #. Context: input = require("ui/widget/inputdialog"):new{ title = _("Search annotations"), input = session.query, buttons = {{
 #: annotation_viewer.lua:605
 msgid "Search annotations"
@@ -7206,6 +8154,12 @@ msgstr "Hasil pencarian"
 msgid "Search settings"
 msgstr "Cari pengaturan"
 
+#. Type: title
+#. Context: local function update_title() local title = state.query ~= "" and _("Search: %s"):format(state.query) or state.label screen.title = title
+#: browse_screen.lua:301 browse_screen.lua:312
+msgid "Search: %s"
+msgstr ""
+
 #. Type: message
 #. Context: Pesan untuk pengguna pada menu perangkat Bluetooth serta dialog penyandingan.
 #: bluetooth_switcher.lua:264 bluetooth_switcher.lua:351
@@ -7223,6 +8177,12 @@ msgstr "Mencari jaringan…"
 #: metadata_editor.lua:485 metadata_editor.lua:584 metadata_editor.lua:746 metadata_editor.lua:889
 msgid "Searching metadata…"
 msgstr "Mencari metadata…"
+
+#. Type: message
+#. Context: state.source.id, manga_type, page_number, query, filters) local text = state.query ~= "" and _("Searching…") or _("Loading manga…") local response, request_err = loading.run(text, function()
+#: browse_screen.lua:290
+msgid "Searching…"
+msgstr ""
 
 #. Type: label
 #. Context: Teks penanda atau keterangan pada menu jaringan Wi-Fi serta dialog koneksi.
@@ -7296,6 +8256,12 @@ msgstr "Seri"
 msgid "series"
 msgstr "seri"
 
+#. Type: title
+#. Context: name = "manga_detail", title = _("Series details"), item_table = {},
+#: detail_screen.lua:228
+msgid "Series details"
+msgstr ""
+
 #. Type: label
 #. Context: Teks penanda atau keterangan pada grup pustaka berdasarkan penulis, seri, dan tag.
 #: group_view.lua:881
@@ -7307,6 +8273,18 @@ msgstr "Nomor seri"
 #: metadata_editor.lua:1058 metadata_editor.lua:1181 metadata_editor.lua:34
 msgid "Series position must be a number."
 msgstr "Posisi seri harus berupa angka."
+
+#. Type: setting
+#. Context: { text = _("Server language"), sub_item_table = language_items,
+#: manga_settings.lua:408
+msgid "Server language"
+msgstr ""
+
+#. Type: title
+#. Context: edit_text({ title = _("Server URL"), description = _("Suwayomi server address, e.g. https://suwayomi.example.com"),
+#: manga_settings.lua:319 manga_settings.lua:324
+msgid "Server URL"
+msgstr ""
 
 #. Type: label
 #. Context: Teks penanda atau keterangan pada halaman statistik membaca.
@@ -7409,6 +8387,18 @@ msgstr "Atur jumlah maksimum berkas untuk disinkronkan"
 #: opds_browser.lua:1853
 msgid "Set sync folder"
 msgstr "Atur folder sinkronisasi"
+
+#. Type: message
+#. Context: if server.base_url == "" then show(_("Set the Manga server URL first.")) return
+#: manga_settings.lua:191
+msgid "Set the Manga server URL first."
+msgstr ""
+
+#. Type: button
+#. Context: text = _("No manga server is configured. Set the Suwayomi server URL in Manga settings."), ok_text = _("Set up server"), cancel_text = _("Cancel"),
+#: init.lua:57
+msgid "Set up server"
+msgstr ""
 
 #. Type: action
 #. Context: if spec and spec.pick then table.insert(actions, 1, {{ text = _("Set value"), callback = function() close()
@@ -7621,6 +8611,12 @@ msgid "Show new banner"
 msgstr "Tampilkan banner baru"
 
 #. Type: setting
+#. Context: { text = _("Show NSFW sources"), checked_func = function() return server.show_nsfw ~= false end,
+#: manga_settings.lua:412
+msgid "Show NSFW sources"
+msgstr ""
+
+#. Type: setting
 #. Context: Nama pengaturan pada pengaturan tampilan dan perilaku layar baca.
 #: reader_settings.lua:85
 msgid "Show other items"
@@ -7818,6 +8814,12 @@ msgstr "Teka-teki Geser"
 msgid "Soft hyphens only"
 msgstr "Hanya tanda hubung lunak"
 
+#. Type: status
+#. Context: elseif flush_err then message = _("Some changes could not be synced.") else
+#: chapters_screen.lua:375
+msgid "Some changes could not be synced."
+msgstr ""
+
 #. Type: message
 #. Context: _("Whatever you had planned that day, the book won."), _("Someone texted you that day. They're still waiting."), _("You said \"one more page\" exactly %1 times."),
 #: reading_wrapped.lua:159
@@ -7914,11 +8916,35 @@ msgstr "Urutan pengurutan"
 msgid "Sort series"
 msgstr "Urutkan seri"
 
+#. Type: label
+#. Context: local sort_button = toolbar_button(screen, icons.sort .. " " .. (state.order == "oldest" and _("Sort: Oldest") or _("Sort: Newest")), function()
+#: chapters_screen.lua:405
+msgid "Sort: Newest"
+msgstr ""
+
+#. Type: label
+#. Context: local sort_button = toolbar_button(screen, icons.sort .. " " .. (state.order == "oldest" and _("Sort: Oldest") or _("Sort: Newest")), function()
+#: chapters_screen.lua:405
+msgid "Sort: Oldest"
+msgstr ""
+
+#. Type: format
+#. Context: if state.source.label then add_info(meta_line(_("Source: %s"):format(state.source.label)), line_gap) end
+#: detail_screen.lua:458
+msgid "Source: %s"
+msgstr ""
+
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan penyedia metadata buku.
 #: metadata_settings.lua:162
 msgid "Sources"
 msgstr "Sumber"
+
+#. Type: label
+#. Context: [24] = _("Volume up"), [25] = _("Volume down"), [27] = _("Camera"), [82] = _("Menu"), [84] = _("Search"), [92] = _("Page up"), [93] = _("Page down"), [62] = _("Space"), [61] = "Tab", [66] = "Enter", [67] = "Backspace", [111] = "Esc", [11...
+#: hid_pads.lua:31
+msgid "Space"
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tombol dan halaman peluncur, pengaturan tombol Pengaturan Cepat, dan pengaturan tata letak dan widget beranda. Teks ini juga digunakan di bagian lain ZenOS.
@@ -7967,6 +8993,12 @@ msgstr "Mulai baca buku untuk mengisi ruang ini."
 #: reading_wrapped.lua:124
 msgid "Starting a collection, are we?"
 msgstr "Mulai mengoleksi, nih?"
+
+#. Type: message
+#. Context: end return _("Starting…"), "•" end
+#: downloads_screen.lua:85 chapter_row.lua:24
+msgid "Starting…"
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan statistik membaca dan pengaturan tata letak dan widget beranda.
@@ -8039,6 +9071,18 @@ msgstr "Bilah status"
 #: reader_settings.lua:1879
 msgid "Status bar items"
 msgstr "Item bilah status"
+
+#. Type: format
+#. Context: if status then add_info(meta_line(_("Status: %s"):format(status)), line_gap) end
+#: detail_screen.lua:455
+msgid "Status: %s"
+msgstr ""
+
+#. Type: button
+#. Context: ok_text = _("Next chapter"), cancel_text = _("Stay"), ok_callback = function()
+#: reader_screen.lua:685 reader_screen.lua:702
+msgid "Stay"
+msgstr ""
 
 #. Type: description
 #. Context: Penjelasan untuk membantu pengguna pada formulir laporan bug.
@@ -8118,6 +9162,18 @@ msgstr "Mengirim laporan…"
 msgid "Sunday"
 msgstr "Minggu"
 
+#. Type: title
+#. Context: dlg = InputDialog:new{ title = _("Suwayomi password"), description = _("The password is stored locally as plain text and is never logged."),
+#: manga_settings.lua:145
+msgid "Suwayomi password"
+msgstr ""
+
+#. Type: description
+#. Context: title = _("Server URL"), description = _("Suwayomi server address, e.g. https://suwayomi.example.com"), value = server.base_url,
+#: manga_settings.lua:325
+msgid "Suwayomi server address, e.g. https://suwayomi.example.com"
+msgstr ""
+
 #. Type: description
 #. Context: Penjelasan untuk membantu pengguna pada panduan penyiapan.
 #: quickstart_pages.lua:850
@@ -8135,6 +9191,12 @@ msgstr "Geser ke atas dari bawah saat membaca untuk membuka Peramban Halaman.\n\
 #: reader_tour.lua:22
 msgid "Swipe up to open the Page Browser"
 msgstr "Geser ke atas untuk membuka Peramban Halaman"
+
+#. Type: message
+#. Context: local fit = (target_settings or state.settings).fit local ok_run, loaded, err = pcall(loading.run, _("Switching reader…"), function() return load_initial(state.client, state.server, chapter, {
+#: reader_screen.lua:1028
+msgid "Switching reader…"
+msgstr ""
 
 #. Type: button
 #. Context: Teks pada tombol di penjelajah katalog buku daring. Nama pengaturan pada panel Pengaturan Cepat dan pengaturan tombol Pengaturan Cepat.
@@ -8213,6 +9275,18 @@ msgstr "Tailscale"
 #: quickstart_pages.lua:814
 msgid "Tap and hold any book or folder in your library to reveal details."
 msgstr "Ketuk dan tahan buku atau folder mana pun di pustaka Anda untuk melihat detail."
+
+#. Type: label
+#. Context: local hint = TextBoxWidget:new{ text = _("Tap to read offline · Hold to delete"), face = Font:getFace("smallinfofont", 14),
+#: downloads_screen.lua:318
+msgid "Tap to read offline · Hold to delete"
+msgstr ""
+
+#. Type: setting
+#. Context: { text = _("Test connection"), keep_menu_open = false,
+#: manga_settings.lua:598
+msgid "Test connection"
+msgstr ""
 
 #. Type: action
 #. Context: end rows[#rows + 1] = {{ text = _("Text"), callback = launch(function() local text_dialog, text_rows = nil, {}
@@ -8316,6 +9390,12 @@ msgstr "Rasa kantuk sore hari tak punya peluang."
 msgid "The best interface is the one you forget is there.\nNow go get lost in a good book."
 msgstr "Antarmuka terbaik adalah yang Anda lupakan keberadaannya.\nSekarang, larutkan diri dalam buku yang bagus."
 
+#. Type: message
+#. Context: message = errors.message(flush_err) .. "\n" .. _("The change will be synced later.") elseif flush_err then
+#: chapters_screen.lua:373
+msgid "The change will be synced later."
+msgstr ""
+
 #. Type: error
 #. Context: Pesan kesalahan yang ditampilkan pada editor metadata buku.
 #: metadata_editor.lua:345 metadata_editor.lua:1105 metadata_editor.lua:1175
@@ -8333,6 +9413,18 @@ msgstr "Hari bisa menunggu. Bukunya tidak bisa."
 #: quickstart_pages.lua:938
 msgid "The default KOReader reader menu is inside the Aa icon."
 msgstr "Menu pembaca bawaan KOReader ada di dalam ikon Aa."
+
+#. Type: message
+#. Context: write_status(status_path, { state = "error", error = _("The download was interrupted."), })
+#: manager.lua:366 manager.lua:453 manager.lua:513
+msgid "The download was interrupted."
+msgstr ""
+
+#. Type: status
+#. Context: and (type(row.path) ~= "string" or lfs.attributes(row.path, "mode") ~= "file") then local message = _("The downloaded file is missing.") Store.set_error(row.chapter_id, message)
+#: manager.lua:451 manager.lua:516 manager.lua:577 manager.lua:632 downloads_screen.lua:190
+msgid "The downloaded file is missing."
+msgstr ""
 
 #. Type: message
 #. Context: _("Fresh off the last page. The book hangover is real."), _("The end. Now what are you supposed to do with your evenings?"), _("Finished. Did you read the acknowledgments, though? Be honest."),
@@ -8377,10 +9469,82 @@ msgid "The KOReader metadata override could not be saved."
 msgstr "Penggantian metadata KOReader tidak dapat disimpan."
 
 #. Type: message
+#. Context: elseif kind == "not_found" then return _("The manga server endpoint was not found — check the server URL.") elseif kind == "no_pages" then
+#: errors.lua:30
+msgid "The manga server endpoint was not found — check the server URL."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "not_found" then return _("The manga server endpoint was not found. Check the server URL.") elseif kind == "invalid_url" then
+#: manga_settings.lua:48
+msgid "The manga server endpoint was not found. Check the server URL."
+msgstr ""
+
+#. Type: message
+#. Context: if type(opts.server) ~= "table" or trim(opts.server.base_url) == "" then return nil, _("The manga server is not configured.") end
+#: manager.lua:599 manager.lua:636
+msgid "The manga server is not configured."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "rate_limited" then return _("The manga server is rate limiting requests — try again later.") elseif kind == "server" then
+#: errors.lua:14
+msgid "The manga server is rate limiting requests — try again later."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "rate_limited" then return _("The manga server is rate limiting requests. Try again later.") elseif kind == "server" then
+#: manga_settings.lua:39
+msgid "The manga server is rate limiting requests. Try again later."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "forbidden" then return _("The manga server refused the request.") elseif kind == "rate_limited" then
+#: errors.lua:12 manga_settings.lua:37
+msgid "The manga server refused the request."
+msgstr ""
+
+#. Type: message
+#. Context: return type(message) == "string" and message ~= "" and message or _("The manga server rejected the request.") elseif kind == "invalid_url" then
+#: errors.lua:26 manga_settings.lua:44
+msgid "The manga server rejected the request."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "server" then return _("The manga server reported an error.") elseif kind == "graphql" then
+#: errors.lua:16 manga_settings.lua:41
+msgid "The manga server reported an error."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "malformed" then return _("The manga server returned an unexpected response.") elseif kind == "unsupported" then
+#: errors.lua:36 manga_settings.lua:46
+msgid "The manga server returned an unexpected response."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "invalid_url" then return _("The manga server URL is invalid — check Manga settings.") elseif kind == "not_found" then
+#: errors.lua:28
+msgid "The manga server URL is invalid — check Manga settings."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "invalid_url" then return _("The manga server URL is invalid. Check the server URL in Manga settings.") end
+#: manga_settings.lua:50
+msgid "The manga server URL is invalid. Check the server URL in Manga settings."
+msgstr ""
+
+#. Type: message
 #. Context: _("You two were inseparable. People talked."), _("The other books know. They've made their peace."), _("It wasn't a phase. It was %1% of your reading year."),
 #: reading_wrapped.lua:109
 msgid "The other books know. They've made their peace."
 msgstr "Buku-buku lainnya tahu. Mereka sudah berdamai."
+
+#. Type: description
+#. Context: title = _("Suwayomi password"), description = _("The password is stored locally as plain text and is never logged."), input = MangaPassword.get(),
+#: manga_settings.lua:146
+msgid "The password is stored locally as plain text and is never logged."
+msgstr ""
 
 #. Type: description
 #. Context: Penjelasan untuk membantu pengguna pada panduan penyiapan.
@@ -8393,6 +9557,18 @@ msgstr "Tempat untuk semua buku Anda %1"
 #: reading_wrapped.lua:140
 msgid "The real world called. It went to voicemail."
 msgstr "Realita memanggil. Panggilan masuk ke pesan suara."
+
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/infomessage"):new{ text = _("The Suwayomi password could not be cleared."), })
+#: manga_settings.lua:371
+msgid "The Suwayomi password could not be cleared."
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/infomessage"):new{ text = _("The Suwayomi password could not be saved."), })
+#: manga_settings.lua:168
+msgid "The Suwayomi password could not be saved."
+msgstr ""
 
 #. Type: message
 #. Context: if type(failure) == "number" then return T(_("The update server is unavailable (HTTP %1)."), failure) .. "\n" .. _("Try again later.") end
@@ -8485,6 +9661,12 @@ msgid "This change requires a restart to take effect."
 msgstr "Perubahan ini memerlukan mulai ulang agar berlaku."
 
 #. Type: message
+#. Context: local meta = meta_from_opts(opts) if trim(meta.chapter_id) == "" then return nil, _("This chapter has no id.") end if state.active[meta.chapter_id] or state.pending_by_id[meta.chapter_id] then
+#: manager.lua:602 manager.lua:624 manager.lua:658
+msgid "This chapter has no id."
+msgstr ""
+
+#. Type: message
 #. Context: Pesan untuk pengguna pada panduan pengenalan menu.
 #: menu_tour.lua:12
 msgid "This does not disable ZenOS—it only shows or hides KOReader’s menus."
@@ -8501,6 +9683,18 @@ msgstr "EPUB ini tidak dapat dibaca."
 #: metadata_editor.lua:31
 msgid "This file is no longer available."
 msgstr "Berkas ini tidak lagi tersedia."
+
+#. Type: dialog
+#. Context: if #values == 0 then UIManager:show(InfoMessage:new{ text = _("This filter has no values.") }) return
+#: filter_screen.lua:191
+msgid "This filter has no values."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "unsupported" then return _("This image format is not supported by KOReader.") elseif kind == "storage" then
+#: errors.lua:38
+msgid "This image format is not supported by KOReader."
+msgstr ""
 
 #. Type: message
 #. Context: Pesan untuk pengguna pada panduan pengenalan menu.
@@ -8539,6 +9733,12 @@ msgid "This option is disabled when a home folder is the device storage root. Se
 msgstr "Opsi ini dinonaktifkan saat folder beranda adalah root penyimpanan perangkat. Atur folder beranda ke folder buku yang lebih spesifik terlebih dahulu."
 
 #. Type: message
+#. Context: elseif kind == "too_large" then return _("This page image is too large to display.") elseif kind == "malformed" then
+#: errors.lua:34
+msgid "This page image is too large to display."
+msgstr ""
+
+#. Type: message
 #. Context: local function run(ui) local unavailable = record.kind == "pin" and _("This pinned page is no longer available.") or _("This annotation is no longer available.")
 #: annotation_viewer.lua:106
 msgid "This pinned page is no longer available."
@@ -8549,6 +9749,30 @@ msgstr "Halaman yang disematkan ini sudah tidak tersedia lagi."
 #: profiles.lua:108
 msgid "This reader profile is not compatible with the current document."
 msgstr "Profil pembaca ini tidak kompatibel dengan dokumen saat ini."
+
+#. Type: message
+#. Context: if type(message) == "string" and message:lower():find("collection is empty", 1, true) then return _("This series is no longer available on the manga server.") end
+#: errors.lua:23
+msgid "This series is no longer available on the manga server."
+msgstr ""
+
+#. Type: dialog
+#. Context: if #state.filters_defs == 0 then UIManager:show(InfoMessage:new{ text = _("This source has no filters.") }) return
+#: browse_screen.lua:665
+msgid "This source has no filters."
+msgstr ""
+
+#. Type: dialog
+#. Context: if not filters_model.sort_info(state.filters_defs, state.filter_state) then UIManager:show(InfoMessage:new{ text = _("This source has no sort options.") }) return
+#: browse_screen.lua:687
+msgid "This source has no sort options."
+msgstr ""
+
+#. Type: message
+#. Context: if type(message) == "string" and message:lower():find("cloudflare bypass", 1, true) then return _("This source needs Cloudflare bypass on the Suwayomi server (enable FlareSolverr).") end
+#: errors.lua:20
+msgid "This source needs Cloudflare bypass on the Suwayomi server (enable FlareSolverr)."
+msgstr ""
 
 #. Type: label
 #. Context: Teks penanda atau keterangan pada halaman statistik membaca.
@@ -8699,6 +9923,12 @@ msgstr "Judul"
 #: add_sort_title_natural.lua:31 collections.lua:269 context_menu_file_dialog.lua:1691 group_view.lua:683 group_view.lua:883
 msgid "Title natural"
 msgstr "Judul alami"
+
+#. Type: message
+#. Context: input = state.query, input_hint = _("Title, author, …"), button_text = _("Search"),
+#: browse_screen.lua:643
+msgid "Title, author, …"
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan layar setelah buku selesai dibaca. Teks penanda atau keterangan pada tab navigasi dan tombol Pengaturan Cepat. Pilihan yang dapat dipilih pada panduan penyiapan. Teks ini juga digunakan di bagian lain ZenOS.
@@ -9055,6 +10285,12 @@ msgid "Unread"
 msgstr "Belum dibaca"
 
 #. Type: label
+#. Context: or (type(manga.title) == "string" and manga.title ~= "" and manga.title) or _("Untitled")
+#: detail_screen.lua:396
+msgid "Untitled"
+msgstr ""
+
+#. Type: label
 #. Context: { "LPgFwd", _("Page forward") }, { "LPgBack", _("Page back") }, { "Up", _("Up") }, { "Down", _("Down") }, { "Left", _("Left") }, { "Right", _("Right") }, { "Press", _("Press") }, { "Back", _("Back") }, { "Menu", _("Menu") },
 #: hid_keys.lua:15
 msgid "Up"
@@ -9229,6 +10465,12 @@ msgid "Updates"
 msgstr "Pembaruan"
 
 #. Type: message
+#. Context: elseif state.push_enabled then local ok_run, flushed = pcall(loading.run, _("Updating read state…"), function() return { sync.flush(state.client) }
+#: chapters_screen.lua:363
+msgid "Updating read state…"
+msgstr ""
+
+#. Type: message
 #. Context: Pesan untuk pengguna pada menu perangkat Bluetooth serta dialog penyandingan.
 #: bluetooth_switcher.lua:96
 msgid "Updating…"
@@ -9336,6 +10578,12 @@ msgstr "Terpakai"
 msgid "Used per hour"
 msgstr "Digunakan per jam"
 
+#. Type: title
+#. Context: edit_text({ title = _("Username"), value = server.username,
+#: manga_settings.lua:337 manga_settings.lua:342
+msgid "Username"
+msgstr ""
+
 #. Type: setting
 #. Context: Nama pengaturan pada formulir laporan bug.
 #: zen_bugreporter.lua:322
@@ -9389,6 +10637,18 @@ msgstr "Kosakata"
 #: buttons.lua:40
 msgid "Vocabulary builder"
 msgstr "Pembangun kosakata"
+
+#. Type: label
+#. Context: [4] = _("Back"), [19] = _("Up"), [20] = _("Down"), [21] = _("Left"), [22] = _("Right"), [23] = _("OK"), [24] = _("Volume up"), [25] = _("Volume down"), [27] = _("Camera"), [82] = _("Menu"), [84] = _("Search"), [92] = _("Page up"), [93] =...
+#: hid_pads.lua:30
+msgid "Volume down"
+msgstr ""
+
+#. Type: label
+#. Context: [4] = _("Back"), [19] = _("Up"), [20] = _("Down"), [21] = _("Left"), [22] = _("Right"), [23] = _("OK"), [24] = _("Volume up"), [25] = _("Volume down"), [27] = _("Camera"), [82] = _("Menu"), [84] = _("Search"), [92] = _("Page up"), [93] =...
+#: hid_pads.lua:30
+msgid "Volume up"
+msgstr ""
 
 #. Type: setting
 #. Context: Nama pengaturan pada pengaturan tampilan antarmuka.
@@ -9839,6 +11099,18 @@ msgstr "Z-Library"
 #: quick_settings.lua:987
 msgid "Zen"
 msgstr "Zen"
+
+#. Type: button
+#. Context: dismissable = false, ok_text = _("Zen Bluetooth"), cancel_text = _("HID Passthrough"),
+#: incompatible_plugins_check.lua:219
+msgid "Zen Bluetooth"
+msgstr ""
+
+#. Type: message
+#. Context: text = _("Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Which one should handle your Bluetooth devices?") .. "\n\n" .. _("Zen Bluetooth uninstalls Kindle HID Passthrough and restarts the Kindle. Remotes and c...
+#: incompatible_plugins_check.lua:217
+msgid "Zen Bluetooth uninstalls Kindle HID Passthrough and restarts the Kindle. Remotes and controllers will need pairing again."
+msgstr ""
 
 #. Type: menu
 #. Context: Entri menu pada layar baca.

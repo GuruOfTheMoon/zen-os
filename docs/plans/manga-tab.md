@@ -1,6 +1,6 @@
 # ZenOS Manga Tab — Implementation Plan
 
-**Status:** Approved — M0–M6 complete (server live-validated; Manga tab, browse + filters/sort/search, series detail, grouped chapter list, favorites library, read-state push, paged RTL reader, long-strip reader, per-series reader settings, download queue + CBZ library export + offline reading implemented), M7 next
+**Status:** Delivered — M0–M7 complete (server live-validated; Manga tab, browse + filters/sort/search, series detail, grouped chapter list, favorites library, read-state push, paged RTL reader, long-strip reader, per-series reader settings, download queue + CBZ library export + offline reading, settings/cache limits, per-source preferences, DE translations, docs and smoke/golden capture implemented)
 **Target:** Kindle Basic (11th gen, 2024) — 6", 1072×1448 e-ink, touch-only
 **Backend:** self-hosted Suwayomi-Server, reached over the LAN
 **Deliverable:** a new **Manga** navbar tab that opens an online manga browser with browse → search → detail → read → favorite → download → read offline, modelled on Usagi
@@ -59,6 +59,8 @@ Source picker, populate/latest browse grid, per-source filters + sort, search, s
 
 ### Later (M7)
 Per-source preference (e.g. language), source update feeds, NSFW gating, optional library mirror, extension management; final settings polish, DE translations, performance pass, docs and golden screenshots.
+
+_M7 delivered:_ per-source browse preferences (filter overrides + sort saved/restored per source, validated against current filter definitions), settings polish (preload count, cover/page cache limits, push read state, clear cover cache), page-cache reuse in download jobs, DE translations, `docs/manga.md`, and Manga smoke/golden capture. Per-source language override, source update feeds, a fuller NSFW model, library mirror and extension management remain future work.
 
 ### Non-goals (explicitly not built)
 Hosting extensions on the Kindle, accounts/trackers (MAL/AniList), Suwayomi's own library UI, comments, notifications.
@@ -198,6 +200,14 @@ Fixtures: `spec/fixtures/suwayomi/{inputs.json,chapters_manga1.json,pages_chapte
 - Server read state remained `isRead=false`, `lastPageRead=0` for 5697/3667/3674/8153; only `lastReadAt` timestamps changed (fetch/download behavior, as in M4/M5).
 - Parent-kill recovery: killing the emulator at 10% of a 125-page download also killed the forked child (no orphan CBZ); the next launch marked the row “interrupted” and cleared temp/status files, after which Ch. 2 downloaded normally with `PR_SET_PDEATHSIG` armed.
 
+### 6.6 M7 live validation results (2026-12-20)
+
+- Manga settings opened from the source-picker gear: all 19 items across 3 pages; push-read-state toggle, preload submenu (Off/1/2/3), cover limit (20/40/80/160 MB), page limit (100/200/400/800 MB), and Clear cover cache confirmation/empty-state all work. Saved config read back `preload_pages=0`, `cover_max_mb=20`, `page_max_mb=100`, `push_read_state=true`.
+- Preload: with default 2, opening Overgeared Ch. 0 cached 3 pages; after setting Off in the same session it cached exactly 1 page and the HUD opened `Overgeared · Ch. 0 1 / 85`. Strip prefetch remains separate.
+- Per-source preferences: MangaFire (EN) with Status `Finished` and sort `Title` saved `filters_json={"12.2":true}` and `sort={"19":{"index":3,"ascending":false}}`. Closing/reopening and an app restart restored `Filters (1)`, `Title`, the `Finished` chip and `Clear`; Clear saved empty strings and returned to Popular.
+- Server read flags for chapter 5005 remained `isRead=false`, `lastPageRead=0`; no new read progress was pushed (only the pre-existing `lastReadAt` timestamp).
+- Manga smoke test (mock server, 800×600 offscreen emulator) passes: source picker → Mock Source → browse → Mock Series One detail → chapters → Ch. 4 reader; screenshots match generated goldens. Candidate PNGs live under `spec/.artifacts/goldens/`; Linux goldens still need the pinned-runtime workflow.
+
 ## 7. Tab integration
 
 Defaults change (`config/defaults.lua`):
@@ -265,6 +275,8 @@ _M5 delivered:_ global defaults for reading mode, direction, Fit mode and auto-a
 
 _M6 delivered:_ `Downloads folder` (empty = `<library>/Manga`; shown when set) and `Clear page cache` (removes cached page extractions, never CBZs). Preload count, cover cache size and a page-cache size limit remain for M7 polish.
 
+_M7 delivered:_ 19 items: `Preload pages (paged)` (Off/1/2/3, default 2), `Cover cache limit` (20/40/80/160 MB, default 40), `Page cache limit` (100/200/400/800 MB, default 200), `Push read state`, and `Clear cover cache` alongside `Clear page cache`. Limits apply and prune immediately when changed; cache hits refresh LRU times; the open chapter and newest cover are never evicted.
+
 ## 9. Data model (`manga.sqlite3`, under the settings dir)
 
 ```sql
@@ -331,6 +343,8 @@ Suwayomi ids are server-instance ids: if the server DB is reset, ids change. Fav
 
 _M6 delivered:_ a chapter download runs in a forked child (up to two concurrent via `ffi/util.runInSubProcess`), writing JSON status files the parent polls every 0.4 s; the child arms Linux `PR_SET_PDEATHSIG` so parent exit/crash kills it, and the parent re-reads terminal status after reaping so a progress write cannot race the final `done`. Pages land in md5-keyed `cache/zen-manga-downloads/<hash>/` and are packed into a stored CBZ with `ComicInfo.xml` and the flat-origin zip comment, written `.part` then renamed into `<library>/Manga` (configurable in Manga settings). The `manga_downloads` row carries source/manga/chapter/series/author/page-count metadata so a failed or interrupted job can be retried after a restart; `preventStandby` is held while jobs are active/pending. Finished CBZs appear in the main Library (`<home>/Manga` by default) and open there in KOReader's standard CBZ reader. In the Manga tab, the reader prefers a finished CBZ row whose source/series matches, lazily extracts its entries through `cache/page_source.lua` into the page cache, and falls back to the server when no valid archive exists; downloaded chapters still support strip/paged modes, HUD next/prev among downloaded chapters, local positions and pending read-state pushes. Deleting a download removes the CBZ, its KOReader sidecar/metadata row and the queue row (error rows never delete a remembered path); per-entry extraction is bounded by the existing 12 MB download cap, a 32 MB archive-entry guard and the page cache. Known limits: the CBZ marker matches Rakuyomi's origin format (a Rakuyomi plugin install can cross-wire these books), `<home>/Manga` is nested under the Library root, a server/series mismatch on the same chapter id can leave the old CBZ as an untracked book, and the child-process path has not been run on real Kindle hardware yet.
 
+_M7 delivered:_ download jobs copy pages already present in the page cache into the CBZ temp dir instead of re-downloading them (falling back to a download if the copy fails). Page cache hits refresh mtime, the page cache has a configurable global LRU cap across servers (default 200 MB), and the cover cache has a configurable LRU cap (default 40 MB). The M6 "downloads re-fetch pages" limit is addressed; the queue still does not auto-resume after a restart.
+
 ## 11. Kindle Basic 2024 performance plan
 
 - **Memory:** decode pages at screen width; one page buffer + one prefetch buffer max; slice tall strips; cover cache LRU capped (≈40 MB); never hold a full chapter of blitbuffers.
@@ -339,9 +353,13 @@ _M6 delivered:_ a chapter download runs in a forked child (up to two concurrent 
 - **Blocking calls:** UI shows a status line during GraphQL calls; page downloads run with streaming + progress; CBZ jobs in a subprocess so the UI never freezes for minutes.
 - **Startup:** never hit the network on Home/navbar render; source list comes from SQLite cache and refreshes in the background when the Manga tab opens.
 
+_M7 delivered:_ configurable paged preload (Off–3, default 2), cover cache LRU cap (default 40 MB) and global page cache LRU cap (default 200 MB, open chapter kept), download jobs copy cached pages instead of re-fetching, and strip decoding/LRU limits from M5 are unchanged.
+
 ## 12. i18n
 
 All new strings through `_()` / `N_()`, then `translation_utils.py` to update `locales/*.po` — German first (device language), English source strings. Existing locale files (de) get the new entries; untranslated keys fall back to English.
+
+_M7 delivered:_ the 212 missing msgids (Manga + 7 pre-existing UI strings) were added to all 24 catalogs in sorted order; `en.po` is filled, `de.po` is translated (0 untranslated), other locales are empty and fall back to English. `test_translation_utils.py` passes and placeholders were checked.
 
 ## 13. Testing
 
@@ -350,6 +368,8 @@ All new strings through `_()` / `N_()`, then `translation_utils.py` to update `l
 3. **Golden screenshots** through `./spec/run smoke` for source picker, browse grid, detail, chapter list, reader HUD.
 4. **Manual matrix on device:** Wi-Fi off/on, wrong credentials, server down mid-chapter, 300-page chapter, 20000 px webtoon strip, rotation, 200 MB cache pressure, restart with pending read-state pushes.
 5. **CI:** luacheck clean (`./luacheck.sh`), unit suite wired into `spec/run`.
+
+_M7 delivered:_ Manga specs are 167; full Lua suite 3508 passed (only the two known environmental reds); `test_emulator_manga_smoke.py` runs against `spec/python/mock_suwayomi.py` and feeds five Manga screens into the golden update/compare path (`manga-sources`, `manga-browse`, `manga-detail`, `manga-chapters`, `manga-reader`). Linux golden images are produced by the manual workflow, not generated on a non-pinned runtime.
 
 ## 14. Milestones
 
@@ -367,6 +387,8 @@ All new strings through `_()` / `N_()`, then `translation_utils.py` to update `l
 Ship M1–M4 as a usable preview ("read online, favorite locally"); M5–M6 complete the parity story.
 
 _Delivered 2026-12-20:_ M1–M6 are complete on `manga-tab` (see §6.1–§6.5 and the delivery notes under §8/§10). M7 (settings polish, DE translations, perf pass, docs, goldens) is next.
+
+_Delivered 2026-12-20:_ M7 is complete on `manga-tab` (see §6.6 and the M7 notes under §4/§8/§10/§12): settings/cache limits, per-source preferences, download page-cache reuse, DE translations, `docs/manga.md`, and Manga smoke/golden capture. Linux golden PNGs are generated through the manual `Generate Linux Goldens` workflow; real Kindle hardware validation for M5–M7 is still open.
 
 ## 15. Risks & mitigations
 

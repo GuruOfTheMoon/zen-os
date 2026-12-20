@@ -207,6 +207,29 @@ function M.touch(id)
     return true
 end
 
+-- Saves a source's browse state (serialized filters and sort) so the next
+-- visit restores it. Empty strings clear the stored state.
+function M.save_preferences(id, filters_json, sort)
+    local source_id = as_id(id)
+    if not source_id then return nil, "invalid source id" end
+    filters_json = filters_json or ""
+    sort = sort or ""
+    if type(filters_json) ~= "string" or type(sort) ~= "string" then
+        return nil, "preferences must be strings"
+    end
+    local ok, err = db.withDB(function(conn)
+        local existing, query_err = db.query(conn,
+            "SELECT source_id FROM manga_sources WHERE source_id = ? LIMIT 1", source_id)
+        if not existing then return nil, query_err end
+        if #existing == 0 then return nil, "source not found" end
+        return db.run(conn,
+            "UPDATE manga_sources SET filters_json = ?, sort = ? WHERE source_id = ?",
+            filters_json, sort, source_id)
+    end)
+    if not ok then return nil, err end
+    return true
+end
+
 -- Returns the most recently touched source, or nil when none was ever used.
 function M.last_used()
     local rows, err = db.withDB(function(conn)

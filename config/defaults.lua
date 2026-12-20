@@ -93,6 +93,11 @@ local defaults = {
             fit = "width",
             auto_advance = false,
         },
+        preload_pages = 2,
+        cache = {
+            cover_max_mb = 40,
+            page_max_mb = 200,
+        },
         downloads = {
             directory = "",
         },

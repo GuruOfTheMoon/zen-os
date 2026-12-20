@@ -6,6 +6,7 @@ local md5 = require("ffi/sha2").md5
 local util = require("util")
 
 local Covers = require("modules/manga/cache/covers")
+local Config = require("modules/manga/config")
 
 local M = {}
 
@@ -15,6 +16,10 @@ local IMAGE_EXTENSIONS = { ".jpg", ".png", ".webp", ".gif" }
 -- Page turns stay snappy while the cache stays bounded; old chapters are
 -- evicted before a new one is read.
 M.MAX_BYTES = 200 * 1024 * 1024
+
+function M.max_bytes()
+    return Config.read().page_max_mb * 1024 * 1024
+end
 
 local function base_dir()
     local dir = DataStorage:getDataDir() .. "/cache/" .. CACHE_DIR_NAME
@@ -119,31 +124,28 @@ local function remove_tree(path)
     end
 end
 
--- Evicts least-recently-used chapter directories for this server until the
--- cache fits max_bytes. The chapter currently being read is never evicted.
--- Returns total bytes kept and bytes removed.
-function M.prune(server, keep_chapter_id, max_bytes)
-    local cap = tonumber(max_bytes) or M.MAX_BYTES
+local function collect_chapters(prefix, keep_key)
     local directory = base_dir()
-    local prefix = Covers.scope(server) .. "-"
-    local keep_key = keep_chapter_id ~= nil
-        and chapter_key(server, keep_chapter_id) or nil
     local entries, total = {}, 0
     for name in lfs.dir(directory) do
-        if name:sub(1, #prefix) == prefix
+        if name ~= "." and name ~= ".."
+                and (prefix == nil or name:sub(1, #prefix) == prefix)
                 and lfs.attributes(directory .. "/" .. name, "mode") == "directory" then
             local size, modified = directory_stats(directory .. "/" .. name)
             total = total + size
-            if name ~= keep_key then
-                entries[#entries + 1] = {
-                    path = directory .. "/" .. name,
-                    size = size,
-                    modified = modified,
-                    name = name,
-                }
-            end
+            entries[#entries + 1] = {
+                path = directory .. "/" .. name,
+                size = size,
+                modified = modified,
+                name = name,
+                keep = keep_key ~= nil and name == keep_key,
+            }
         end
     end
+    return entries, total
+end
+
+local function evict(entries, total, cap)
     table.sort(entries, function(a, b)
         if a.modified ~= b.modified then return a.modified < b.modified end
         return a.name < b.name
@@ -151,11 +153,35 @@ function M.prune(server, keep_chapter_id, max_bytes)
     local removed = 0
     for _i, entry in ipairs(entries) do
         if total <= cap then break end
-        remove_tree(entry.path)
-        total = total - entry.size
-        removed = removed + entry.size
+        if not entry.keep then
+            remove_tree(entry.path)
+            total = total - entry.size
+            removed = removed + entry.size
+        end
     end
     return total, removed
+end
+
+-- Evicts least-recently-used chapter directories for this server until the
+-- cache fits max_bytes. The chapter currently being read is never evicted.
+-- Returns total bytes kept and bytes removed.
+function M.prune(server, keep_chapter_id, max_bytes)
+    local cap = tonumber(max_bytes) or M.max_bytes()
+    local prefix = Covers.scope(server) .. "-"
+    local keep_key = keep_chapter_id ~= nil
+        and chapter_key(server, keep_chapter_id) or nil
+    local entries, total = collect_chapters(prefix, keep_key)
+    return evict(entries, total, cap)
+end
+
+-- Same LRU policy across every server's cache, for the global size limit set
+-- in Manga settings. The open chapter (if any) is still kept.
+function M.prune_all(server, keep_chapter_id, max_bytes)
+    local cap = tonumber(max_bytes) or M.max_bytes()
+    local keep_key = server ~= nil and keep_chapter_id ~= nil
+        and chapter_key(server, keep_chapter_id) or nil
+    local entries, total = collect_chapters(nil, keep_key)
+    return evict(entries, total, cap)
 end
 
 -- Deletes every cached chapter for this server. Returns bytes removed.

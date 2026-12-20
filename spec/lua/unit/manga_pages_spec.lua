@@ -141,4 +141,29 @@ describe("manga page cache", function()
         assert.is_nil(lfs.attributes(pages.chapter_dir(other_server, "9"), "mode"))
         assert.are.equal(0, pages.clear_all())
     end)
+
+    it("prunes across servers for the global page cache limit and keeps the open chapter", function()
+        seed(server, "1", 100)
+        seed(server, "2", 100)
+        seed(other_server, "9", 100)
+        local total, removed = pages.prune_all(server, "1", 150)
+        assert.are.equal(100, total)
+        assert.are.equal(200, removed)
+        assert.are.equal("file",
+            lfs.attributes(pages.chapter_dir(server, "1") .. "/page.bin", "mode"))
+        assert.is_nil(lfs.attributes(pages.chapter_dir(server, "2"), "mode"))
+        assert.is_nil(lfs.attributes(pages.chapter_dir(other_server, "9"), "mode"))
+    end)
+
+    it("reads the page cache limit from config with safe bounds", function()
+        local saved = rawget(_G, "__ZEN_UI_PLUGIN")
+        _G.__ZEN_UI_PLUGIN = { config = { manga = { cache = { page_max_mb = 50 } } } }
+        local limit = pages.max_bytes()
+        _G.__ZEN_UI_PLUGIN = { config = { manga = { cache = { page_max_mb = 1 } } } }
+        local low = pages.max_bytes()
+        _G.__ZEN_UI_PLUGIN = saved
+        assert.are.equal(50 * 1024 * 1024, limit)
+        assert.are.equal(20 * 1024 * 1024, low)
+        assert.are.equal(200 * 1024 * 1024, pages.max_bytes())
+    end)
 end)

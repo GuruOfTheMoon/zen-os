@@ -269,6 +269,35 @@ describe("manga download job", function()
         assert.is_nil(cbz.comment(destination))
     end)
 
+    it("reuses pages already in the page cache instead of downloading them again", function()
+        local pages = require("modules/manga/cache/pages")
+        local server = { base_url = "https://manga.example", auth_mode = "none", username = "" }
+        local seed_client = {
+            download = function(_self, _url, destination)
+                return write_file(destination, JPEG)
+            end,
+        }
+        local cached = assert(pages.get(seed_client, server, "ch1", "/api/page/1"))
+        local client, calls = fake_client({ pages = { "/api/page/1", "/api/page/2" } })
+        local destination = library .. "/Cached.cbz"
+        local result, err = job.run({
+            client = client,
+            server = server,
+            chapter_id = "ch1",
+            destination = destination,
+            temp_dir = root .. "/tmp-cached",
+        })
+        assert.is_nil(err)
+        assert.are.equal(2, result.page_count)
+        assert.are.same({ "/api/page/2" }, calls.downloads)
+        assert.are.equal("file", lfs.attributes(cached, "mode"))
+        local entries = cbz.pages(destination)
+        assert.are.same({ "0001.jpg", "0002.jpg" }, { entries[1].name, entries[2].name })
+        local extracted = root .. "/cached-extracted.jpg"
+        assert.is_true(cbz.extract(destination, "0001.jpg", extracted))
+        assert.are.equal(JPEG, read_file(extracted))
+    end)
+
     it("returns server, page and image errors and cleans temporary files", function()
         local destination = library .. "/Bad.cbz"
         local client = fake_client({ graphql_error = { kind = "offline" } })

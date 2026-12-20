@@ -158,6 +158,7 @@ def launch(
     initialize_settings: bool = True,
     capture_output: bool = False,
     plugins_disabled: tuple[str, ...] = (),
+    screen_size: tuple[int, int] | None = None,
 ) -> subprocess.Popen[str]:
     if socket_path.is_socket():
         socket_path.unlink()
@@ -177,8 +178,15 @@ def launch(
         language_setting = ', ["language"] = ' + repr(language) if language else ""
         disabled_setting = ', ["plugins_disabled"] = { ' + "".join(
             f"[{name!r}] = true, " for name in plugins_disabled) + "}" if plugins_disabled else ""
+        screen_setting = ""
+        if screen_size:
+            screen_setting = (
+                ', ["sdl_window"] = { ["width"] = %d, ["height"] = %d }'
+                % (screen_size[0], screen_size[1])
+            )
         (ko_home / "settings.reader.lua").write_text(
-            'return { ["home_dir"] = ' + repr(home_dir) + language_setting + disabled_setting + ' }\n',
+            'return { ["home_dir"] = ' + repr(home_dir) + language_setting
+            + disabled_setting + screen_setting + ' }\n',
             encoding="utf-8",
         )
         (settings_dir / "config.lua").write_text(

@@ -210,4 +210,41 @@ describe("manga filter state model", function()
         assert.are.equal(0, model.active_count(nil, state))
         assert.is_false(model.has_overrides(nil))
     end)
+
+    it("splits and restores saved filters and sort for one source", function()
+        assert.are.same({ 1 }, model.sort_path(defs))
+        assert.is_nil(model.sort_path({}))
+        assert.is_true(model.set_sort(defs, state, 2, true))
+        model.set_value(defs, state, { 2, 1 }, "INCLUDE")
+        model.set_value(defs, state, { 4 }, "100")
+        model.set_value(defs, state, { 6 }, true)
+
+        local filters_json, sort_json = model.encode_for_storage(defs, state)
+        assert.is_truthy(filters_json)
+        assert.is_truthy(sort_json)
+        local restored = model.restore_saved(defs, filters_json, sort_json)
+        assert.is_true(model.states_equal(state, restored))
+        assert.are.same(model.changes(defs, state), model.changes(defs, restored))
+
+        -- Empty or missing state is stored as empty strings.
+        assert.are.same({ "", "" }, { model.encode_for_storage(defs, model.new_state()) })
+        assert.is_false(model.has_overrides(model.restore_saved(defs, "", "")))
+    end)
+
+    it("drops stale or malformed saved overrides and ignores bad JSON", function()
+        local stale = model.restore_saved(defs,
+            '{"2.1":"MAYBE","4":42,"5":9,"99":true}',
+            '{"1":{"index":9,"ascending":true}}')
+        assert.is_false(model.has_overrides(stale))
+
+        local valid = model.restore_saved(defs,
+            '{"2.1":"INCLUDE","4":"abc"}', "")
+        assert.are.equal("INCLUDE", model.get_value(defs, valid, { 2, 1 }))
+        assert.are.equal("abc", model.get_value(defs, valid, { 4 }))
+
+        -- Values equal to the source defaults are not kept as overrides.
+        assert.is_false(model.has_overrides(model.restore_saved(defs, '{"4":""}', "")))
+        assert.is_false(model.has_overrides(model.restore_saved(defs, "{bad", "[]")))
+        assert.is_false(model.has_overrides(model.restore_saved(nil, "{}", "{}")))
+    end)
 end)

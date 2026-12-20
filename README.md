@@ -70,6 +70,12 @@ Swipe up for the page browser: page previews, search, TOC, bookmarks, and font s
 
 <img src="./images/quickstart/onboarding/reader.png" width="500" alt="Reader">
 
+### Manga
+
+Browse and read manga from your own Suwayomi server: per-source filters and sort, favorites, a paged or long-strip reader with per-series settings, and downloads saved as CBZ books in your Library for offline reading.
+
+**Zen Settings > Manga** · [Manga guide](docs/manga.md)
+
 ### Focus modes
 
 - **Zen Mode** trims KOReader's top menu down to the essentials. [Guide](docs/zen-mode.md)

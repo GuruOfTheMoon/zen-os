@@ -347,4 +347,113 @@ function M.set_sort(defs, state, index, ascending)
     return M.set_value(defs, state, info.path, index)
 end
 
+function M.sort_path(defs)
+    local node, path = sort_candidate(defs)
+    return node and path or nil
+end
+
+local function parse_path(key)
+    if type(key) ~= "string" then return nil end
+    local path = {}
+    for part in key:gmatch("[^.]+") do
+        local position = tonumber(part)
+        if not position or position < 1 or position ~= math.floor(position) then
+            return nil
+        end
+        path[#path + 1] = position
+    end
+    if #path == 0 then return nil end
+    return path
+end
+
+local function clean_override(node, value)
+    if type(node) ~= "table" then return nil end
+    if node.kind == "text" then
+        return type(value) == "string" and value or nil
+    elseif node.kind == "checkbox" then
+        return type(value) == "boolean" and value or nil
+    elseif node.kind == "tristate" then
+        if value == "IGNORE" or value == "INCLUDE" or value == "EXCLUDE" then
+            return value
+        end
+        return nil
+    elseif node.kind == "select" then
+        local index = tonumber(value)
+        if not index or index ~= math.floor(index) then return nil end
+        if type(node.values) == "table" and (index < 0 or index >= #node.values) then
+            return nil
+        end
+        return index
+    elseif node.kind == "sort" then
+        if type(value) ~= "table" then return nil end
+        local index = tonumber(value.index)
+        if not index or index ~= math.floor(index) then return nil end
+        if type(node.values) == "table" and (index < 0 or index >= #node.values) then
+            return nil
+        end
+        return { index = index, ascending = value.ascending == true }
+    end
+    return nil
+end
+
+-- Rebuilds a state from saved overrides, dropping paths or values that no
+-- longer match the source's filter definitions (extensions change over time).
+function M.restore(defs, overrides)
+    local state = M.new_state()
+    if type(defs) ~= "table" or type(overrides) ~= "table" then return state end
+    for key, value in pairs(overrides) do
+        local path = parse_path(key)
+        if path then
+            local clean = clean_override(M.node_at(defs, path), value)
+            if clean ~= nil then M.set_value(defs, state, path, clean) end
+        end
+    end
+    return state
+end
+
+local function decode_json(json)
+    if type(json) ~= "string" or json == "" then return {} end
+    local ok, rapidjson = pcall(require, "rapidjson")
+    if not ok then return {} end
+    local ok_decode, data = pcall(rapidjson.decode, json)
+    if not ok_decode or type(data) ~= "table" then return {} end
+    return data
+end
+
+function M.restore_saved(defs, filters_json, sort_json)
+    local overrides = {}
+    for _i, json in ipairs({ filters_json, sort_json }) do
+        for key, value in pairs(decode_json(json)) do
+            overrides[key] = value
+        end
+    end
+    return M.restore(defs, overrides)
+end
+
+local function encode_overrides(overrides)
+    if next(overrides) == nil then return "" end
+    local ok, rapidjson = pcall(require, "rapidjson")
+    if not ok then return "" end
+    local ok_encode, json = pcall(rapidjson.encode, overrides)
+    return ok_encode and type(json) == "string" and json or ""
+end
+
+-- Splits saved state into the manga_sources columns: filters_json holds
+-- regular filters, sort holds the sort control's override.
+function M.encode_for_storage(defs, state)
+    local filters, sort = {}, {}
+    local sort_path = M.sort_path(defs)
+    local sort_key = sort_path and key_for(sort_path) or nil
+    local overrides = type(state) == "table" and type(state.overrides) == "table"
+        and state.overrides or {}
+    for key, value in pairs(overrides) do
+        if key == sort_key then
+            sort[key] = copy_value(value)
+        else
+            filters[key] = copy_value(value)
+        end
+    end
+    return encode_overrides(filters), encode_overrides(sort)
+end
+
 return M

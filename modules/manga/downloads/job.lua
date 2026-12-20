@@ -7,7 +7,9 @@ local queries = require("modules/manga/api/queries")
 local models = require("modules/manga/api/models")
 local Covers = require("modules/manga/cache/covers")
 local Cbz = require("modules/manga/cache/cbz")
+local pages = require("modules/manga/cache/pages")
 local Paths = require("modules/manga/downloads/paths")
+local ffiutil = require("ffi/util")
 
 local M = {}
 
@@ -79,19 +81,32 @@ function M.run(opts, on_progress)
         local base = temp_dir .. "/" .. string.format("%0" .. tostring(width) .. "d", index)
         local part = base .. ".part"
         os.remove(part)
-        local downloaded, download_err = client:download(url, part)
-        if not downloaded then return fail(download_err) end
-        local extension, why = Covers.image_extension(part)
-        if not extension then
-            if why == "unsupported" then
-                return fail(failure("unsupported", "unsupported page image"))
+        local page_path
+        -- Pages already read online are in the page cache; copying them avoids
+        -- downloading the chapter a second time.
+        local cached = pages.cached_path(opts.server, tostring(chapter_id), url)
+        local cached_ext = type(cached) == "string" and cached:match("%.[%w]+$") or nil
+        if cached_ext then
+            local candidate = base .. cached_ext
+            if ffiutil.copyFile(cached, candidate) == nil then
+                page_path = candidate
             end
-            return fail(failure("malformed", "unrecognised page image"))
         end
-        local page_path = base .. extension
-        if not os.rename(part, page_path) then
-            os.remove(part)
-            return fail(failure("storage", "could not store page image"))
+        if not page_path then
+            local downloaded, download_err = client:download(url, part)
+            if not downloaded then return fail(download_err) end
+            local extension, why = Covers.image_extension(part)
+            if not extension then
+                if why == "unsupported" then
+                    return fail(failure("unsupported", "unsupported page image"))
+                end
+                return fail(failure("malformed", "unrecognised page image"))
+            end
+            page_path = base .. extension
+            if not os.rename(part, page_path) then
+                os.remove(part)
+                return fail(failure("storage", "could not store page image"))
+            end
         end
         files[#files + 1] = page_path
         progress({

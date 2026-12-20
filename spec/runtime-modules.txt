@@ -357,6 +357,7 @@ modules/manga/cache/cbz.lua|unit
 modules/manga/cache/covers.lua|unit
 modules/manga/cache/page_source.lua|unit
 modules/manga/cache/pages.lua|unit
+modules/manga/config.lua|unit
 modules/manga/downloads/job.lua|unit
 modules/manga/downloads/manager.lua|integration
 modules/manga/downloads/naming.lua|unit

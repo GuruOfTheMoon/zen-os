@@ -34,7 +34,7 @@ Use **Add** for more:
 
 Each can open a plugin or a folder:
 
-- **Manga**: [Rakuyomi](https://github.com/tachibana-shin/rakuyomi), another manga reader, or a folder.
+- **Manga**: **Open Online Manga** (built-in Suwayomi browser, see the [Manga guide](manga.md)), [Rakuyomi](https://github.com/tachibana-shin/rakuyomi), another manga reader, or a folder.
 - **News**: QuickRSS, KOReader's RSS Reader, or a folder.
 
 Folder mode works even if you don't use the plugin.

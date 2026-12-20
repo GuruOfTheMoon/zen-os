@@ -149,4 +149,59 @@ describe("manga cover cache", function()
         assert.is_nil(path)
         assert.are.equal("unsupported", err.kind)
     end)
+
+    it("prunes least-recently-used covers, keeps the newest, and clears all", function()
+        local covers = require("modules/manga/cache/covers")
+        local lfs = require("libs/libkoreader-lfs")
+        local dir = root .. "/cache/zen-manga-covers"
+        require("util").makePath(dir)
+        local function seed(name, bytes, mtime)
+            local path = write_file(dir .. "/" .. name, string.rep("x", bytes))
+            assert(lfs.touch(path, mtime, mtime))
+            return path
+        end
+        local old = seed("a-old.jpg", 100, 100)
+        local mid = seed("b-mid.jpg", 100, 200)
+        local newest = seed("c-new.jpg", 100, 300)
+        local total, removed = covers.prune(150)
+        assert.are.equal(100, total)
+        assert.are.equal(200, removed)
+        assert.is_nil(lfs.attributes(old, "mode"))
+        assert.is_nil(lfs.attributes(mid, "mode"))
+        assert.are.equal("file", lfs.attributes(newest, "mode"))
+
+        -- A single newest cover larger than the cap is kept.
+        local big = seed("big.jpg", 500, 400)
+        total, removed = covers.prune(150)
+        assert.are.equal(500, total)
+        assert.are.equal(100, removed)
+        assert.are.equal("file", lfs.attributes(big, "mode"))
+
+        assert.are.equal(500, covers.clear_all())
+        assert.are.equal(0, covers.clear_all())
+        assert.is_nil(lfs.attributes(big, "mode"))
+    end)
+
+    it("refreshes the LRU time on cover cache hits and honors the configured limit", function()
+        local covers = require("modules/manga/cache/covers")
+        local lfs = require("libs/libkoreader-lfs")
+        local server = { base_url = "https://a.example", username = "zenos", auth_mode = "basic_auth" }
+        local client = {
+            download = function(_self, _url, destination)
+                return write_file(destination, "\255\216\255\224\0\16JFIF")
+            end,
+        }
+        local path = assert(covers.get(client, server, "/api/v1/manga/1/thumbnail"))
+        local old = os.time() - 3600
+        assert(lfs.touch(path, old, old))
+        assert.are.equal(path, covers.cached_path(server, "/api/v1/manga/1/thumbnail"))
+        assert.is_true(lfs.attributes(path, "modification") > old)
+
+        local saved = rawget(_G, "__ZEN_UI_PLUGIN")
+        _G.__ZEN_UI_PLUGIN = { config = { manga = { cache = { cover_max_mb = 80 } } } }
+        local limit = covers.max_bytes()
+        _G.__ZEN_UI_PLUGIN = saved
+        assert.are.equal(80 * 1024 * 1024, limit)
+        assert.are.equal(40 * 1024 * 1024, covers.max_bytes())
+    end)
 end)

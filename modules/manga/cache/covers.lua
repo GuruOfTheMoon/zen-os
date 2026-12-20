@@ -3,6 +3,7 @@ local DataStorage = require("datastorage")
 local lfs = require("libs/libkoreader-lfs")
 local md5 = require("ffi/sha2").md5
 local util = require("util")
+local Config = require("modules/manga/config")
 
 local M = {}
 
@@ -49,7 +50,11 @@ function M.cached_path(server, url)
     local prefix = cache_dir() .. "/" .. key(M.scope(server), url)
     for _i, extension in ipairs(IMAGE_EXTENSIONS) do
         local path = prefix .. extension
-        if lfs.attributes(path, "mode") == "file" then return path end
+        if lfs.attributes(path, "mode") == "file" then
+            -- Refresh the mtime so visible covers are not pruned as LRU.
+            pcall(lfs.touch, path)
+            return path
+        end
     end
 end
 
@@ -86,7 +91,48 @@ function M.get(client, server, url)
         os.remove(temporary)
         return nil, { kind = "network", message = "could not store cover" }
     end
+    pcall(M.prune)
     return destination
+end
+
+function M.max_bytes()
+    return Config.read().cover_max_mb * 1024 * 1024
+end
+
+-- Evicts least-recently-used cover files until the cache fits max_bytes.
+-- The newest file is never evicted, so a cover currently being shown survives
+-- even when a single image is larger than the cap. Returns bytes kept and removed.
+function M.prune(max_bytes)
+    local cap = tonumber(max_bytes) or M.max_bytes()
+    local directory = cache_dir()
+    local entries, total = {}, 0
+    for name in lfs.dir(directory) do
+        if name ~= "." and name ~= ".." and not name:match("%.part$") then
+            local path = directory .. "/" .. name
+            if lfs.attributes(path, "mode") == "file" then
+                local size = lfs.attributes(path, "size") or 0
+                total = total + size
+                entries[#entries + 1] = {
+                    path = path,
+                    size = size,
+                    modified = lfs.attributes(path, "modification") or 0,
+                }
+            end
+        end
+    end
+    table.sort(entries, function(a, b)
+        if a.modified ~= b.modified then return a.modified < b.modified end
+        return a.path < b.path
+    end)
+    local removed = 0
+    for index = 1, #entries - 1 do
+        if total <= cap then break end
+        local entry = entries[index]
+        os.remove(entry.path)
+        total = total - entry.size
+        removed = removed + entry.size
+    end
+    return total, removed
 end
 
 function M.clear(server)
@@ -98,6 +144,23 @@ function M.clear(server)
             os.remove(directory .. "/" .. name)
         end
     end
+end
+
+-- Deletes every cached cover for every server. Returns bytes removed.
+function M.clear_all()
+    local directory = cache_dir()
+    local removed = 0
+    if lfs.attributes(directory, "mode") ~= "directory" then return removed end
+    for name in lfs.dir(directory) do
+        if name ~= "." and name ~= ".." then
+            local path = directory .. "/" .. name
+            if lfs.attributes(path, "mode") == "file" then
+                local size = lfs.attributes(path, "size") or 0
+                if os.remove(path) then removed = removed + size end
+            end
+        end
+    end
+    return removed
 end
 
 -- Shared with the page cache so both accept the same decodable formats.

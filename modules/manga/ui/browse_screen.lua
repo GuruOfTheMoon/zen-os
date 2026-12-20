@@ -29,7 +29,9 @@ local detail_screen = require("modules/manga/ui/detail_screen")
 local paging = require("modules/manga/ui/paging")
 local errors = require("modules/manga/ui/errors")
 local loading = require("modules/manga/ui/loading")
+local SourcesStore = require("modules/manga/store/sources")
 local icons = require("common/inline_icon_map")
+local logger = require("common/zen_logger").new("manga_browse")
 
 local Screen = Device.screen
 local M = {}
@@ -178,9 +180,43 @@ function M.open(source, server)
     if active_screen or opening then return true end
     opening = true
     local client = Client.new(server)
+    -- Restore saved filters/sort only when a source has some; sources without
+    -- saved state skip the extra filter-definition request entirely.
+    local saved_row
+    local ok_saved, saved_source = pcall(SourcesStore.get, source.id)
+    if ok_saved and type(saved_source) == "table" then saved_row = saved_source end
+    local has_saved = saved_row and (
+        (type(saved_row.filters_json) == "string" and saved_row.filters_json ~= "")
+        or (type(saved_row.sort) == "string" and saved_row.sort ~= ""))
+    local saved_defs, saved_state
+    if has_saved then
+        local filters_doc, filter_vars = queries.sourceFilters(source.id)
+        local filters_data = loading.run(_("Loading filters…"), function()
+            return client:graphql(filters_doc, filter_vars)
+        end)
+        if filters_data then
+            local defs = models.filters_from_response(filters_data)
+            if defs then
+                saved_defs = defs
+                saved_state = filters_model.restore_saved(defs,
+                    saved_row.filters_json, saved_row.sort)
+            end
+        else
+            logger.warn("could not load source filters for saved preferences")
+        end
+    end
+    local restored_state = saved_state or filters_model.new_state()
+    local initial_type, initial_query, initial_changes = "POPULAR", nil, nil
+    if type(saved_defs) == "table"
+            and filters_model.has_overrides(restored_state) then
+        initial_type = "SEARCH"
+        initial_query = ""
+        initial_changes = filters_model.changes(saved_defs, restored_state)
+    end
+    local initial_doc, initial_vars = queries.fetchSourceManga(
+        source.id, initial_type, 1, initial_query, initial_changes)
     local data, err = loading.run(_("Loading manga…"), function()
-        local query, variables = queries.fetchSourceManga(source.id, "POPULAR", 1)
-        return client:graphql(query, variables)
+        return client:graphql(initial_doc, initial_vars)
     end)
     opening = false
     if not data then
@@ -216,13 +252,13 @@ function M.open(source, server)
         has_next_page = page.has_next_page == true,
         browse_type = "POPULAR",
         query = "",
-        filters_defs = nil,
-        filter_state = filters_model.new_state(),
+        filters_defs = saved_defs,
+        filter_state = restored_state,
         filters_loading = false,
         last_good = {
             query = "",
             browse_type = "POPULAR",
-            filter_state = filters_model.new_state(),
+            filter_state = filters_model.copy_state(restored_state),
         },
         cells = {},
         cover_requests = {},
@@ -548,6 +584,15 @@ function M.open(source, server)
             browse_type = state.browse_type,
             filter_state = filters_model.copy_state(state.filter_state),
         }
+        if type(state.filters_defs) == "table" then
+            local filters_json, sort_json = filters_model.encode_for_storage(
+                state.filters_defs, state.filter_state)
+            local ok_call, saved, save_err = pcall(SourcesStore.save_preferences,
+                state.source.id, filters_json, sort_json)
+            if not ok_call or saved == nil then
+                logger.warn("could not save source preferences:", tostring(save_err or saved))
+            end
+        end
         -- Fill the first grid page when the source returns fewer items than fit
         -- (or the layout changes because of chips); the unfetched tail would
         -- otherwise be skipped on Next.

@@ -33,6 +33,7 @@ local Downloads = require("modules/manga/store/downloads")
 local Progress = require("modules/manga/store/progress")
 local ReaderSettings = require("modules/manga/store/reader_settings")
 local ReaderOptions = require("modules/manga/reader_options")
+local MangaConfig = require("modules/manga/config")
 local sync = require("modules/manga/sync")
 local chapters_model = require("modules/manga/ui/chapters_model")
 local errors = require("modules/manga/ui/errors")
@@ -220,7 +221,7 @@ local function prepare_chapter(client, server, chapter, scope)
     local ok_pos, loaded_position = pcall(Progress.get_position, chapter.id)
     if ok_pos and type(loaded_position) == "table" then position = loaded_position end
     local resume = reader_model.resume_position(chapter, page_count, position)
-    pcall(pages.prune, server, chapter.id)
+    pcall(pages.prune_all, server, chapter.id)
     return {
         pages = source.kind == "online" and source.pages or nil,
         page_count = page_count,
@@ -329,6 +330,7 @@ local function show(opts, client, groups, group_index, initial, settings, defaul
         hud_top_h = 0,
         hud_bottom_h = 0,
         page_turns = 0,
+        preload_pages = MangaConfig.preload_pages(),
         preload_fn = nil,
         preloading = false,
         position_timer = nil,
@@ -393,6 +395,8 @@ local function show(opts, client, groups, group_index, initial, settings, defaul
             return
         end
         if state.offline or not state.pages then return end
+        local preload_count = tonumber(state.preload_pages) or 0
+        if preload_count <= 0 then return end
         -- shortcut: prefetch runs on the UI thread; a slow link can stall taps
         -- for the next page download. Move it to a worker if that shows up.
         state.preload_fn = function()
@@ -400,7 +404,7 @@ local function show(opts, client, groups, group_index, initial, settings, defaul
             if state.closed or state.closing or state.preloading then return end
             state.preloading = true
             local chapter = state.chapter
-            for offset = 1, 2 do
+            for offset = 1, preload_count do
                 local index = state.page + offset
                 if index > state.page_count then break end
                 local url = state.pages[index + 1]

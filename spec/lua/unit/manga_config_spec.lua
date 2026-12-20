@@ -262,6 +262,8 @@ describe("manga config migration", function()
         assert.are.same({
             mode = "paged", direction = "rtl", fit = "width", auto_advance = false,
         }, config.manga.reader)
+        assert.are.equal(2, config.manga.preload_pages)
+        assert.are.same({ cover_max_mb = 40, page_max_mb = 200 }, config.manga.cache)
         assert.are.same({ directory = "" }, config.manga.downloads)
     end)
 end)
@@ -325,6 +327,7 @@ describe("manga settings", function()
             "modules/settings/sections/manga_settings",
             "modules/manga/api/client",
             "modules/manga/api/queries",
+            "modules/manga/cache/covers",
             "modules/manga/cache/pages",
             "ui/widget/inputdialog",
             "ui/widget/infomessage",
@@ -464,7 +467,7 @@ describe("manga settings", function()
 
     it("saves server URL and username through input dialogs", function()
         local items = Settings.build{ config = config, plugin = plugin }
-        assert.are.equal(14, #items)
+        assert.are.equal(19, #items)
 
         local url_item = find_by_text(items, "Server URL")
         assert.are.equal("Server URL: https://suwayomi.example.com", url_item.text_func())
@@ -605,6 +608,68 @@ describe("manga settings", function()
         assert.are.equal(4, saves)
     end)
 
+    it("saves preload and cache limits and enforces both caches", function()
+        local cover_pruned, page_pruned
+        ZenSpec.replace("modules/manga/cache/covers", {
+            prune = function(bytes)
+                cover_pruned = bytes
+                return 0, 0
+            end,
+            clear_all = function() return 0 end,
+        })
+        ZenSpec.replace("modules/manga/cache/pages", {
+            prune_all = function(_server, _chapter, bytes)
+                page_pruned = bytes
+                return 0, 0
+            end,
+            clear_all = function() return 0 end,
+        })
+        config.manga.preload_pages = nil
+        config.manga.cache = nil
+        local items = Settings.build{ config = config, plugin = plugin }
+        assert.are.equal(2, config.manga.preload_pages)
+        assert.are.same({ cover_max_mb = 40, page_max_mb = 200 }, config.manga.cache)
+
+        local preload_item = find_by_text(items, "Preload pages (paged)")
+        assert.are.equal("Preload pages (paged): 2 pages", preload_item.text_func())
+        assert.are.equal(4, #preload_item.sub_item_table)
+        find_sub_item(preload_item.sub_item_table, "3").callback()
+        assert.are.equal(3, config.manga.preload_pages)
+        assert.are.equal("Preload pages (paged): 3 pages", preload_item.text_func())
+        find_sub_item(preload_item.sub_item_table, "Off").callback()
+        assert.are.equal(0, config.manga.preload_pages)
+        assert.are.equal("Preload pages (paged): Off", preload_item.text_func())
+
+        local cover_item = find_by_text(items, "Cover cache limit")
+        assert.are.equal("Cover cache limit: 40 MB", cover_item.text_func())
+        assert.are.equal(4, #cover_item.sub_item_table)
+        find_sub_item(cover_item.sub_item_table, "80 MB").callback()
+        assert.are.equal(80, config.manga.cache.cover_max_mb)
+        assert.are.equal(80 * 1024 * 1024, cover_pruned)
+        assert.are.equal("Cover cache limit: 80 MB", cover_item.text_func())
+
+        local page_item = find_by_text(items, "Page cache limit")
+        assert.are.equal("Page cache limit: 200 MB", page_item.text_func())
+        assert.are.equal(4, #page_item.sub_item_table)
+        find_sub_item(page_item.sub_item_table, "400 MB").callback()
+        assert.are.equal(400, config.manga.cache.page_max_mb)
+        assert.are.equal(400 * 1024 * 1024, page_pruned)
+        assert.are.equal("Page cache limit: 400 MB", page_item.text_func())
+        assert.are.equal(4, saves)
+    end)
+
+    it("toggles pushing read state to the server", function()
+        local items = Settings.build{ config = config, plugin = plugin }
+        local item = find_by_text(items, "Push read state")
+        assert.is_true(item.checked_func())
+        item.callback()
+        assert.is_false(config.manga.server.push_read_state)
+        assert.is_false(item.checked_func())
+        item.callback()
+        assert.is_true(config.manga.server.push_read_state)
+        assert.are.equal(2, saves)
+    end)
+
     it("saves the downloads folder and fills its default", function()
         config.manga.downloads = nil
         local items = Settings.build{ config = config, plugin = plugin }
@@ -647,6 +712,32 @@ describe("manga settings", function()
         shown[#shown].ok_callback()
         assert.are.equal(2, cleared)
         assert.are.equal("Page cache is already empty.", shown[#shown].text)
+    end)
+
+    it("clears the manga cover cache from settings", function()
+        local cleared = 0
+        local removed = 12
+        ZenSpec.replace("modules/manga/cache/covers", {
+            clear_all = function()
+                cleared = cleared + 1
+                return removed
+            end,
+        })
+        local items = Settings.build{ config = config, plugin = plugin }
+        local item = find_by_text(items, "Clear cover cache")
+        assert.is_truthy(item)
+        item.callback()
+        local confirm = shown[#shown]
+        assert.are.equal("Clear cached manga covers?", confirm.text)
+        confirm.ok_callback()
+        assert.are.equal(1, cleared)
+        assert.are.equal("Cover cache cleared.", shown[#shown].text)
+
+        removed = 0
+        item.callback()
+        shown[#shown].ok_callback()
+        assert.are.equal(2, cleared)
+        assert.are.equal("Cover cache is already empty.", shown[#shown].text)
     end)
 
     it("shows the server version on a successful connection test", function()

@@ -422,6 +422,42 @@ WHERE source_id = ?
         assert.matches("invalid source id", invalid_err)
     end)
 
+    it("saves and clears per-source browse preferences", function()
+        assert.is_true(sources.replaceAll({
+            { id = "a", name = "Alpha", lang = "en" },
+            { id = "b", name = "Beta", lang = "en" },
+        }))
+        assert.is_true(sources.save_preferences("a",
+            '{"1":1,"2":{"1":"INCLUDE"}}', '{"3":{"index":1,"ascending":true}}'))
+        local saved = sources.get("a")
+        assert.are.equal('{"1":1,"2":{"1":"INCLUDE"}}', saved.filters_json)
+        assert.are.equal('{"3":{"index":1,"ascending":true}}', saved.sort)
+        assert.is_nil(sources.get("b").filters_json)
+        assert.is_nil(sources.get("b").sort)
+
+        -- Preferences survive a source refresh (upsert keeps the stored columns).
+        assert.is_true(sources.replaceAll({
+            { id = "a", name = "Alpha 2", lang = "en" },
+            { id = "b", name = "Beta", lang = "en" },
+        }))
+        assert.are.equal('{"1":1,"2":{"1":"INCLUDE"}}', sources.get("a").filters_json)
+        assert.are.equal('{"3":{"index":1,"ascending":true}}', sources.get("a").sort)
+
+        assert.is_true(sources.save_preferences("a", "", ""))
+        assert.are.equal("", sources.get("a").filters_json)
+        assert.are.equal("", sources.get("a").sort)
+
+        local invalid, invalid_err = sources.save_preferences(nil, "{}", "{}")
+        assert.is_nil(invalid)
+        assert.matches("invalid source id", invalid_err)
+        local missing, missing_err = sources.save_preferences("missing", "{}", "{}")
+        assert.is_nil(missing)
+        assert.matches("source not found", missing_err)
+        local bad, bad_err = sources.save_preferences("a", {}, {})
+        assert.is_nil(bad)
+        assert.matches("must be strings", bad_err)
+    end)
+
     it("rejects malformed source lists without changing the cache", function()
         assert.is_true(sources.replaceAll({ { id = "a", name = "Alpha" } }))
         local ok, err = sources.replaceAll("not a list")

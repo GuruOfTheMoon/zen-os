@@ -2100,6 +2100,118 @@ function Driver:handleCommand(command)
         return { ok = true, picker = showcase_picker }
     end
     if kind == "visible_ui" then return { ok = true, ui = visible_ui() } end
+    if kind == "ui_texts" then
+        local function collect(widget, seen, out, depth, win_index)
+            if type(widget) ~= "table" or seen[widget] or depth > 64 then return end
+            seen[widget] = true
+            if type(widget.text) == "string" and widget.text ~= "" then
+                local d = widget.dimen
+                if not d and type(widget.getSize) == "function" then
+                    local ok, size = pcall(widget.getSize, widget)
+                    if ok then d = size end
+                end
+                if type(d) == "table" then
+                    out[#out + 1] = { text = widget.text, x = d.x or 0, y = d.y or 0,
+                        width = d.w or d.width or 0, height = d.h or d.height or 0,
+                        window = win_index }
+                else
+                    out[#out + 1] = { text = widget.text, window = win_index }
+                end
+            end
+            for _i, child in ipairs(widget) do
+                collect(child, seen, out, depth + 1, win_index)
+            end
+        end
+        local texts = {}
+        for index = #UIManager._window_stack, 1, -1 do
+            local window = UIManager._window_stack[index]
+            if window and window.widget then
+                collect(window.widget, {}, texts, 0, index)
+                if window.widget.covers_fullscreen then break end
+            end
+        end
+        return { ok = true, texts = texts }
+    end
+    if kind == "tap_xy" or kind == "hold_xy" then
+        local widget = UIManager._window_stack[#UIManager._window_stack]
+            and UIManager._window_stack[#UIManager._window_stack].widget
+        if not widget then return { ok = false, error = "no widget" } end
+        local pos = require("ui/geometry"):new{ x = tonumber(params.x) or 0,
+            y = tonumber(params.y) or 0, w = 0, h = 0 }
+        local ges = kind == "hold_xy" and "hold" or "tap"
+        local handled = widget:handleEvent(Event:new("Gesture", { ges = ges, pos = pos }))
+        return { ok = handled == true }
+    end
+    if kind == "menu_picker_select" and type(params.index) == "number" then
+        local target
+        for index = #UIManager._window_stack, 1, -1 do
+            local widget = UIManager._window_stack[index]
+                and UIManager._window_stack[index].widget
+            if type(widget) == "table"
+                    and type(widget.onMenuPickerMove) == "function"
+                    and type(widget.onMenuPickerSelect) == "function" then
+                target = widget
+                break
+            end
+        end
+        if not target then return { ok = false, error = "menu picker unavailable" } end
+        local wanted = math.max(1, math.floor(tonumber(params.index) or 1))
+        for _i = 1, wanted - 1 do target:onMenuPickerMove(1) end
+        return { ok = target:onMenuPickerSelect() == true }
+    end
+    if kind == "menu_picker_state" then
+        for index = #UIManager._window_stack, 1, -1 do
+            local widget = UIManager._window_stack[index]
+                and UIManager._window_stack[index].widget
+            if type(widget) == "table"
+                    and type(widget.onMenuPickerMove) == "function"
+                    and type(widget.onMenuPickerSelect) == "function" then
+                return { ok = true, available = true }
+            end
+        end
+        return { ok = true, available = false }
+    end
+    if kind == "manga_chapter_rows" or kind == "manga_chapter_tap" then
+        local root
+        for index = #UIManager._window_stack, 1, -1 do
+            local widget = UIManager._window_stack[index]
+                and UIManager._window_stack[index].widget
+            if widget and widget.covers_fullscreen then
+                root = widget
+                break
+            end
+        end
+        if not root then
+            root = UIManager._window_stack[#UIManager._window_stack]
+                and UIManager._window_stack[#UIManager._window_stack].widget
+        end
+        if not root then return { ok = false, error = "no screen" } end
+        local rows, seen = {}, {}
+        local function collect(widget)
+            if type(widget) ~= "table" or seen[widget] then return end
+            seen[widget] = true
+            if widget.group and type(widget.on_tap) == "function" and widget._title then
+                rows[#rows + 1] = widget
+            end
+            for _i, child in ipairs(widget) do collect(child) end
+        end
+        collect(root)
+        if kind == "manga_chapter_rows" then
+            local out = {}
+            for index, row in ipairs(rows) do
+                local d = row.dimen or {}
+                out[index] = {
+                    title = row.title or (row._title and row._title.text) or "",
+                    x = d.x or 0, y = d.y or 0, width = d.w or 0, height = d.h or 0,
+                }
+            end
+            return { ok = true, rows = out }
+        end
+        local row = rows[math.max(1, math.floor(tonumber(params.index) or 1))]
+        if not row then return { ok = false, error = "chapter row unavailable" } end
+        row:onTap(nil, nil)
+        return { ok = true, title = row.title or "" }
+    end
     if kind == "plugin_loaded" and type(params.name) == "string" then
         local PluginLoader = require("pluginloader")
         return { ok = true, loaded = PluginLoader:isPluginLoaded(params.name) }

@@ -16,6 +16,12 @@ msgstr ""
 "X-Generator: Poedit 3.9\n"
 
 #. Type: unit
+#. Context: if #detail_ref.genres > max_genres then text = text .. _(" +%d"):format(#detail_ref.genres - max_genres) end
+#: detail_screen.lua:496
+msgid "  +%d"
+msgstr ""
+
+#. Type: unit
 #. Context: Мерна единица за количество или време на страницата със статистика за четенето. Мерна единица за количество или време в настройките за статистиката за четене.
 #: stats_page.lua:100 stats_page.lua:1508 stats_page.lua:1616 stats_settings.lua:95
 msgid " days"
@@ -188,6 +194,12 @@ msgstr "%1 звъни, а вие все вдигате."
 #: reading_wrapped.lua:115
 msgid "%1 made the shortlist. Fancy."
 msgstr "%1 влезе в краткия списък. Шик."
+
+#. Type: setting
+#. Context: return _("Cover cache limit") .. ": " .. T(_("%1 MB"), tostring(performance.cache.cover_max_mb)) end,
+#: manga_settings.lua:482 manga_settings.lua:489 manga_settings.lua:508 manga_settings.lua:515
+msgid "%1 MB"
+msgstr ""
 
 #. Type: setting
 #. Context: if h > 0 then return T(_("%1 h %2 min"), h, m) end return T(_("%1 min"), m) end
@@ -393,11 +405,29 @@ msgstr "%2% от годината ви беше с един автор. Казв
 msgid "%2% of your year was %1. That's not a genre. That's a lifestyle."
 msgstr "%2% от годината ви беше %1. Това не е жанр. Това е начин на живот."
 
+#. Type: format
+#. Context: if type(version_count) == "number" and version_count > 1 then parts[#parts + 1] = _("%d versions"):format(version_count) end
+#: chapters_model.lua:81
+msgid "%d versions"
+msgstr ""
+
 #. Type: status
 #. Context: Съобщение за състоянието в библиотеката с книги.
 #: browser_list_item_layout.lua:480
 msgid "%d%% Read"
 msgstr "%d%% Прочетено"
+
+#. Type: format
+#. Context: elseif node.kind == "tristate" then if value == "EXCLUDE" then return _("%s (exclude)"):format(name) end return name
+#: filters_model.lua:227
+msgid "%s (exclude)"
+msgstr ""
+
+#. Type: format
+#. Context: if value == false and node.default == true then return _("%s (off)"):format(name) end
+#: filters_model.lua:223
+msgid "%s (off)"
+msgstr ""
 
 #. Type: format
 #. Context: Текст с променливи стойности в настройките за цели за четене и съответния уиджет на началната страница.
@@ -470,6 +500,12 @@ msgstr "+%1 %"
 #: battery_page.lua:697
 msgid "+%1 % in %2"
 msgstr "+%1 % в %2"
+
+#. Type: format
+#. Context: if #visible > 0 then row[#row + 1] = HorizontalSpan:new{ width = layout.gap } end row[#row + 1] = toolbar_button(screen, _("+%d more"):format(overflow), open_filters, max_chip_w, layout.chip_h, 15, false)
+#: browse_screen.lua:343
+msgid "+%d more"
+msgstr ""
 
 #. Type: subtitle
 #. Context: Подзаглавие в групите по автор, поредица и етикет в библиотеката.
@@ -832,6 +868,12 @@ msgid "Add to collection"
 msgstr "Добавяне към колекция"
 
 #. Type: label
+#. Context: and (icons.fav_remove .. " " .. _("In favorites")) or (icons.fav_add .. " " .. _("Add to favorites")) button:setText(label, state.info_w)
+#: detail_screen.lua:259 detail_screen.lua:473
+msgid "Add to favorites"
+msgstr ""
+
+#. Type: label
 #. Context: Надпис на екрана за четене.
 #: dict_quick_lookup.lua:212
 msgid "Add to vocabulary builder"
@@ -842,6 +884,12 @@ msgstr "Добавяне към конструктора на речник"
 #: context_menu.lua:479
 msgid "added"
 msgstr "добавено"
+
+#. Type: label
+#. Context: UIManager:setDirty(screen, "ui") UIManager:show(Notification:new{ text = _("Added to favorites") }) end
+#: detail_screen.lua:310
+msgid "Added to favorites"
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в настройките за външния вид и поведението на библиотеката.
@@ -915,6 +963,12 @@ msgstr "Всички анотации"
 msgid "All books"
 msgstr "Всички книги"
 
+#. Type: setting
+#. Context: local labels = { all = _("All languages"), en = _("English"),
+#: manga_settings.lua:234
+msgid "All languages"
+msgstr ""
+
 #. Type: description
 #. Context: Пояснение в ръководството за първоначална настройка.
 #: quickstart_pages.lua:946
@@ -962,6 +1016,12 @@ msgstr "Разрешаване на изтриване"
 #: advanced_settings.lua:50
 msgid "Allow dragging reader modals"
 msgstr "Разрешаване на плъзгане на модални прозорци за четене"
+
+#. Type: label
+#. Context: elseif result.state == "done" then UIManager:show(Notification:new{ text = _("Already downloaded") }) elseif result.state == "error" then
+#: chapters_screen.lua:330
+msgid "Already downloaded"
+msgstr ""
 
 #. Type: label
 #. Context: Built-in reader theme name.
@@ -1119,6 +1179,12 @@ msgstr "Подреждане на левите елементи"
 msgid "Arrange right items"
 msgstr "Подреждане на десните елементи"
 
+#. Type: format
+#. Context: if detail_ref.artist ~= "" and detail_ref.artist ~= detail_ref.author then add_info(meta_line(_("Artist: %s"):format(detail_ref.artist)), line_gap) end
+#: detail_screen.lua:451
+msgid "Artist: %s"
+msgstr ""
+
 #. Type: label
 #. Context: Надпис в групите по автор, поредица и етикет в библиотеката.
 #: context_menu.lua:898 group_view.lua:948
@@ -1191,6 +1257,24 @@ msgstr "Вече сте по-скоро отдаден фен, отколкот�
 msgid "Authenticated"
 msgstr "Удостоверен"
 
+#. Type: setting
+#. Context: text_func = function() return _("Authentication") .. ": " .. (server.auth_mode == "basic_auth" and _("Basic auth") or _("None"))
+#: manga_settings.lua:383
+msgid "Authentication"
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "unauthorized" then return _("Authentication failed — check the username and password in Manga settings.") elseif kind == "forbidden" then
+#: errors.lua:10
+msgid "Authentication failed — check the username and password in Manga settings."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "unauthorized" then return _("Authentication failed. Check the username and password.") elseif kind == "forbidden" then
+#: manga_settings.lua:35
+msgid "Authentication failed. Check the username and password."
+msgstr ""
+
 #. Type: message
 #. Context: Съобщение в менюто за Wi-Fi мрежи и прозорците за свързване.
 #: network_switcher.lua:473
@@ -1202,6 +1286,12 @@ msgstr "Удостоверяването не бе успешно. Парола�
 #: quickstart_pages.lua:598 metadata_editor.lua:971 annotation_settings.lua:24 reader_settings.lua:339 home_settings.lua:825
 msgid "Author"
 msgstr "Автор"
+
+#. Type: format
+#. Context: if detail_ref.author ~= "" then add_info(meta_line(_("Author: %s"):format(detail_ref.author)), gap) end
+#: detail_screen.lua:448
+msgid "Author: %s"
+msgstr ""
 
 #. Type: title
 #. Context: Заглавие в менюто за действия чрез жестове и преки пътища. Надпис в разделите за навигация и бутоните за бързи настройки. Възможност за избор в ръководството за първоначална настройка. Използва се и на други места в ZenOS.
@@ -1220,6 +1310,12 @@ msgstr "автори"
 #: annotation_settings.lua:27 app_launcher_settings.lua:1039 app_launcher_settings.lua:1101
 msgid "Auto"
 msgstr "Автоматично"
+
+#. Type: setting
+#. Context: { text = _("Auto-advance chapters"), checked_func = function() return reader.auto_advance == true end,
+#: reader_settings_screen.lua:101 manga_settings.lua:449
+msgid "Auto-advance chapters"
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в настройките за доставчиците на метаданни за книги.
@@ -1334,6 +1430,12 @@ msgstr "Значки"
 #: library_settings.lua:961
 msgid "Bar"
 msgstr "Лента"
+
+#. Type: setting
+#. Context: return _("Authentication") .. ": " .. (server.auth_mode == "basic_auth" and _("Basic auth") or _("None")) end,
+#: manga_settings.lua:384 manga_settings.lua:397
+msgid "Basic auth"
+msgstr ""
 
 #. Type: title
 #. Context: Заглавие в менюто със статистика за батерията. Име на настройка в панела за бързи настройки. Име на настройка в общите настройки. Използва се и на други места в ZenOS.
@@ -1713,11 +1815,35 @@ msgstr "Търсене в Calibre"
 msgid "Came back for seconds. Fair."
 msgstr "Върнахте се за още. Разбираемо."
 
+#. Type: label
+#. Context: [4] = _("Back"), [19] = _("Up"), [20] = _("Down"), [21] = _("Left"), [22] = _("Right"), [23] = _("OK"), [24] = _("Volume up"), [25] = _("Volume down"), [27] = _("Camera"), [82] = _("Menu"), [84] = _("Search"), [92] = _("Page up"), [93] =...
+#: hid_pads.lua:30
+msgid "Camera"
+msgstr ""
+
 #. Type: button
 #. Context: Надпис върху бутон в редактора на метаданни за книги. Надпис в интерфейса на ZenOS. Надпис върху бутон в библиотеката с книги. Използва се и на други места в ZenOS.
 #: color_wheel_widget.lua:395 mosaic_layout_dialog.lua:53 metadata_editor.lua:1227 home_page.lua:2589 metadata_editor.lua:974 metadata_editor.lua:1194 network_switcher.lua:566 menus.lua:126 annotation_viewer.lua:607 annotation_viewer.lua:689 book_note.lua:104 zen_bugreporter.lua:217 zen_bugreporter.lua:264 zen_bugreporter.lua:295 zen_updater.lua:1601 zenpm_installer.lua:323 app_launcher_settings.lua:201 app_launcher_settings.lua:294 end_book_settings.lua:113 global_settings.lua:302 menu_settings.lua:975 menu_settings.lua:1091 reader_settings.lua:235 reader_settings.lua:389 reader_settings.lua:943 reader_settings.lua:1030 reader_settings.lua:1412 home_settings.lua:1202 home_settings.lua:2054 home_settings.lua:2132 metadata_settings.lua:38 navbar_settings.lua:861 navbar_settings.lua:991 navbar_settings.lua:1062 navbar_settings.lua:1198 status_bar_settings.lua:272 status_bar_settings.lua:368
 msgid "Cancel"
 msgstr "Отказ"
+
+#. Type: button
+#. Context: text = _("Cancel this download?") ok_text = _("Cancel download") else
+#: downloads_screen.lua:260
+msgid "Cancel download"
+msgstr ""
+
+#. Type: message
+#. Context: elseif is_active then text = _("Cancel this download?") ok_text = _("Cancel download")
+#: downloads_screen.lua:259
+msgid "Cancel this download?"
+msgstr ""
+
+#. Type: label
+#. Context: if value == "HIATUS" then return _("Hiatus") end if value == "CANCELLED" then return _("Cancelled") end if value == "PUBLISHING" then return _("Publishing") end
+#: detail_screen.lua:113
+msgid "Cancelled"
+msgstr ""
 
 #. Type: dialog
 #. Context: Текст на диалогов прозорец в лентата за навигация на библиотеката.
@@ -1761,11 +1887,29 @@ msgstr "Центриране на книгите"
 msgid "Center items"
 msgstr "Централни елементи"
 
+#. Type: format
+#. Context: end if number then return _("Ch. %s"):format(number) end return _("Chapter")
+#: chapters_model.lua:60
+msgid "Ch. %s"
+msgstr ""
+
+#. Type: format
+#. Context: if name_has_number(name, number) then return name end if number then return _("Ch. %s · %s"):format(number, name) end return name
+#: chapters_model.lua:57
+msgid "Ch. %s · %s"
+msgstr ""
+
 #. Type: action
 #. Context: Име на действие в браузъра за онлайн каталози с книги.
 #: opds_browser.lua:2321
 msgid "Change folder"
 msgstr "Смяна на папка"
+
+#. Type: message
+#. Context: local hint = is_filtered and _("Change the filters or clear the search to try again.") or nil local text = hint and (message .. "\n\n" .. hint) or message
+#: browse_screen.lua:423
+msgid "Change the filters or clear the search to try again."
+msgstr ""
 
 #. Type: title
 #. Context: Заглавие на екраните за обновяване на ZenOS.
@@ -1791,11 +1935,23 @@ msgstr "Маркировки на глави"
 msgid "Chapters"
 msgstr "Глави"
 
+#. Type: format
+#. Context: chapter_total and chapter_total > 0 and _("Chapters (%d)"):format(chapter_total) or _("Chapters"), function() open_chapters() end,
+#: detail_screen.lua:575
+msgid "Chapters (%d)"
+msgstr ""
+
 #. Type: message
 #. Context: { 0, 4, _("Night owl"), "moon_outline", { _("Sleep is a suggestion. Pages are a priority."), _("Your best reading happens when the world is off.") } }, { 5, 8, _("Early bird"), "sun", { _("Chapters before coffee. Respect."), _("You beat...
 #: reading_wrapped.lua:178
 msgid "Chapters before coffee. Respect."
 msgstr "Глави преди кафе. Уважение."
+
+#. Type: format
+#. Context: if chapter_total and chapter_total > 0 then add_info(meta_line(_("Chapters: %d"):format(chapter_total)), line_gap) end
+#: detail_screen.lua:462
+msgid "Chapters: %d"
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в менюто със статистика за батерията.
@@ -1953,6 +2109,24 @@ msgstr "Изчистване на книгата"
 msgid "Clear cache"
 msgstr "Изчистване на кеша"
 
+#. Type: dialog
+#. Context: UIManager:show(ConfirmBox:new{ text = _("Clear cached manga covers?"), ok_text = _("Clear"),
+#: manga_settings.lua:581
+msgid "Clear cached manga covers?"
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(ConfirmBox:new{ text = _("Clear cached manga pages? Downloaded CBZ files are not affected."), ok_text = _("Clear"),
+#: manga_settings.lua:559
+msgid "Clear cached manga pages? Downloaded CBZ files are not affected."
+msgstr ""
+
+#. Type: setting
+#. Context: { text = _("Clear cover cache"), keep_menu_open = true,
+#: manga_settings.lua:576
+msgid "Clear cover cache"
+msgstr ""
+
 #. Type: action
 #. Context: end) }} rows[#rows + 1] = {{ text = _("Clear filters"), callback = launch(function() session.query, session.filters, session.text_filters, session.pages = "", {}, {}, {}
 #: annotation_viewer.lua:737
@@ -1971,6 +2145,18 @@ msgstr "Изчистване на ключа за API на Google Книги"
 msgid "Clear Hardcover token"
 msgstr "Прозрачен токен с твърди корици"
 
+#. Type: setting
+#. Context: { text = _("Clear page cache"), keep_menu_open = true,
+#: manga_settings.lua:554
+msgid "Clear page cache"
+msgstr ""
+
+#. Type: setting
+#. Context: { text = _("Clear Suwayomi password"), enabled_func = function() return MangaPassword.get() ~= "" end,
+#: manga_settings.lua:360
+msgid "Clear Suwayomi password"
+msgstr ""
+
 #. Type: button
 #. Context: Надпис върху бутон в настройките за доставчиците на метаданни за книги.
 #: metadata_settings.lua:135
@@ -1982,6 +2168,12 @@ msgstr "Да се изчисти ли запазеният ключ за API н�
 #: metadata_settings.lua:109
 msgid "Clear the saved Hardcover API token?"
 msgstr "Изчистване на запазения API токен за твърди корици?"
+
+#. Type: dialog
+#. Context: UIManager:show(ConfirmBox:new{ text = _("Clear the saved Suwayomi password?"), ok_text = _("Clear"),
+#: manga_settings.lua:366
+msgid "Clear the saved Suwayomi password?"
+msgstr ""
 
 #. Type: button
 #. Context: Надпис върху бутон в интерфейса на ZenOS. Име на настройка на екраните за обновяване на ZenOS.
@@ -2062,6 +2254,12 @@ msgid "Compact"
 msgstr "Компактен"
 
 #. Type: label
+#. Context: if value == "ONGOING" then return _("Ongoing") end if value == "COMPLETED" then return _("Completed") end if value == "HIATUS" then return _("Hiatus") end
+#: detail_screen.lua:111
+msgid "Completed"
+msgstr ""
+
+#. Type: label
 #. Context: Надпис в менюто за Bluetooth устройства и прозорците за сдвояване. Надпис в менюто за Wi-Fi мрежи и прозорците за свързване.
 #: bluetooth_switcher.lua:217 network_switcher.lua:584
 msgid "Connect"
@@ -2108,6 +2306,12 @@ msgstr "Свързан с %1, но не е зададен IP адрес или �
 #: nonblocking_wifi.lua:338 network_switcher.lua:380 network_switcher.lua:554
 msgid "Connected to %1."
 msgstr "Свързан с %1."
+
+#. Type: setting
+#. Context: if version ~= nil and tostring(version) ~= "" then show(T(_("Connected to Suwayomi %1"), tostring(version))) return
+#: manga_settings.lua:225
+msgid "Connected to Suwayomi %1"
+msgstr ""
 
 #. Type: message
 #. Context: Съобщение в известията за свързване към Wi-Fi.
@@ -2236,6 +2440,12 @@ msgid "Cores"
 msgstr "Ядра"
 
 #. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not add the favorite: %s"):format(tostring(add_err)), })
+#: detail_screen.lua:303
+msgid "Could not add the favorite: %s"
+msgstr ""
+
+#. Type: dialog
 #. Context: Текст на диалогов прозорец в панела за бързи настройки. Съобщение в менюто за Bluetooth устройства и прозорците за сдвояване. Текст на диалогов прозорец в общите настройки.
 #: bluetooth_switcher.lua:337 quick_settings.lua:592 general_settings.lua:52
 msgid "Could not change Bluetooth power."
@@ -2246,6 +2456,18 @@ msgstr "Не можа да се промени захранването на Blu
 #: bluetooth_switcher.lua:106
 msgid "Could not connect"
 msgstr "Не можа да се свърже"
+
+#. Type: message
+#. Context: release_reservation(destination) return fail(_("Could not create the download cache folder.")) end
+#: manager.lua:345
+msgid "Could not create the download cache folder."
+msgstr ""
+
+#. Type: message
+#. Context: logger.warn("could not create downloads folder:", directory, tostring(create_err)) return fail(_("Could not create the downloads folder.")) end
+#: manager.lua:319
+msgid "Could not create the downloads folder."
+msgstr ""
 
 #. Type: error
 #. Context: Подзаглавие на екраните за обновяване на ZenOS.
@@ -2258,6 +2480,12 @@ msgstr "Състоянието на актуализацията не можа �
 #: network_switcher.lua:663
 msgid "Could not disconnect from the Wi-Fi network."
 msgstr "Не можах да прекъсна връзката с Wi-Fi мрежата."
+
+#. Type: message
+#. Context: if not directory then return fail(_("Could not find the library folder for downloads.")) end
+#: manager.lua:314
+msgid "Could not find the library folder for downloads."
+msgstr ""
 
 #. Type: dialog
 #. Context: Текст на диалогов прозорец в менюто за Wi-Fi мрежи и прозорците за свързване.
@@ -2283,11 +2511,47 @@ msgstr "Не може да се инсталира %1: %2"
 msgid "Could not install ZenPM."
 msgstr "Не може да се инсталира ZenPM."
 
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not load downloads: %s"):format(tostring(load_err)), })
+#: downloads_screen.lua:144
+msgid "Could not load downloads: %s"
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not load favorites: %s"):format(tostring(err)), })
+#: library_screen.lua:174 library_screen.lua:223
+msgid "Could not load favorites: %s"
+msgstr ""
+
+#. Type: message
+#. Context: and type(downloads_screen.open) == "function") then UIManager:show(Notification:new{ text = _("Could not open Downloads.") }) return
+#: chapters_screen.lua:276
+msgid "Could not open Downloads."
+msgstr ""
+
+#. Type: message
+#. Context: if not opened then UIManager:show(Notification:new{ text = _("Could not open reader settings.") }) end
+#: reader_screen.lua:1136
+msgid "Could not open reader settings."
+msgstr ""
+
+#. Type: message
+#. Context: and type(reader_screen.open) == "function") then UIManager:show(Notification:new{ text = _("Could not open the reader.") }) return
+#: chapters_screen.lua:247 chapters_screen.lua:268 detail_screen.lua:338 detail_screen.lua:354 downloads_screen.lua:196 downloads_screen.lua:215 reader_screen.lua:1397
+msgid "Could not open the reader."
+msgstr ""
+
 #. Type: message
 #. Context: Съобщение в редактора на метаданни за книги.
 #: metadata_editor.lua:178
 msgid "Could not reach a metadata provider."
 msgstr "Не можа да се осъществи връзка с доставчик на метаданни."
+
+#. Type: message
+#. Context: end return _("Could not reach the manga server.") end
+#: errors.lua:42 manga_settings.lua:33 manga_settings.lua:52
+msgid "Could not reach the manga server."
+msgstr ""
 
 #. Type: message
 #. Context: Съобщение за грешка на екраните за обновяване на ZenOS.
@@ -2307,6 +2571,36 @@ msgstr "Не можаха да се прочетат Bluetooth устройст�
 msgid "Could not read the reading statistics."
 msgstr "Не можах да прочета статистиката за четене."
 
+#. Type: message
+#. Context: UIManager:show(Notification:new{ text = _("Could not refresh downloads: %s"):format(tostring(err)), })
+#: downloads_screen.lua:180
+msgid "Could not refresh downloads: %s"
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not refresh sources; showing the cached list."), })
+#: sources_screen.lua:165
+msgid "Could not refresh sources; showing the cached list."
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not remove the download: %s"):format(tostring(err)), })
+#: downloads_screen.lua:273
+msgid "Could not remove the download: %s"
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not remove the favorite: %s"):format(tostring(remove_err)), })
+#: detail_screen.lua:280
+msgid "Could not remove the favorite: %s"
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not reset reader settings: %s"):format(tostring(err)), })
+#: reader_settings_screen.lua:58
+msgid "Could not reset reader settings: %s"
+msgstr ""
+
 #. Type: dialog
 #. Context: Текст на диалогов прозорец в менюто със статистика за батерията.
 #: battery_stats_menu.lua:61
@@ -2318,6 +2612,24 @@ msgstr "Не можа да се запази историята на батер�
 #: annotation_viewer.lua:193 book_note.lua:93
 msgid "Could not save book note."
 msgstr "Бележката за книгата не можа да се запази."
+
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Could not save reader settings: %s"):format(tostring(err)), })
+#: reader_settings_screen.lua:41
+msgid "Could not save reader settings: %s"
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "storage" then return _("Could not save the download to the library folder.") end
+#: errors.lua:40
+msgid "Could not save the download to the library folder."
+msgstr ""
+
+#. Type: status
+#. Context: if failure then message = _("Could not save the read state: %s"):format(tostring(failure)) elseif state.push_enabled then
+#: chapters_screen.lua:361
+msgid "Could not save the read state: %s"
+msgstr ""
 
 #. Type: message
 #. Context: Съобщение в менюто за Wi-Fi мрежи и прозорците за свързване.
@@ -2336,6 +2648,12 @@ msgstr "Неуспешно сканиране на Wi-Fi мрежи. Моля, �
 #: bluetooth_switcher.lua:163
 msgid "Could not set up remotes and controllers. The changes were undone."
 msgstr "Не можах да настроя дистанционните управления и контролерите. Промените бяха отменени."
+
+#. Type: message
+#. Context: release_reservation(destination) return fail(_("Could not start the download.")) end
+#: manager.lua:396 chapters_screen.lua:305 chapters_screen.lua:323 chapters_screen.lua:333 downloads_screen.lua:228 downloads_screen.lua:240
+msgid "Could not start the download."
+msgstr ""
 
 #. Type: message
 #. Context: Съобщение в менюто за Bluetooth устройства и прозорците за сдвояване.
@@ -2378,6 +2696,24 @@ msgstr "Брой на сборните томове като отделни кн
 #: folder_cover_picker.lua:301 folder_cover_picker.lua:425 folder_cover_picker.lua:445 metadata_editor.lua:1061
 msgid "Cover"
 msgstr "Корица"
+
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/infomessage"):new{ text = removed > 0 and _("Cover cache cleared.") or _("Cover cache is already empty."),
+#: manga_settings.lua:590
+msgid "Cover cache cleared."
+msgstr ""
+
+#. Type: message
+#. Context: text = removed > 0 and _("Cover cache cleared.") or _("Cover cache is already empty."), })
+#: manga_settings.lua:591
+msgid "Cover cache is already empty."
+msgstr ""
+
+#. Type: setting
+#. Context: text_func = function() return _("Cover cache limit") .. ": " .. T(_("%1 MB"), tostring(performance.cache.cover_max_mb))
+#: manga_settings.lua:481
+msgid "Cover cache limit"
+msgstr ""
 
 #. Type: title
 #. Context: Заглавие в предупреждението за необходимия плъгин CoverBrowser.
@@ -2781,6 +3117,12 @@ msgstr "Маршрут по подразбиране"
 msgid "Default tab: "
 msgstr "Раздел по подразбиране: "
 
+#. Type: placeholder
+#. Context: value = downloads.directory or "", hint = _("Default: <library>/Manga"), on_save = function(text)
+#: manga_settings.lua:546
+msgid "Default: <library>/Manga"
+msgstr ""
+
 #. Type: label
 #. Context: Reader tab controls, defaults, profiles, and themes.
 #: reader_controls.lua:277 menus.lua:136
@@ -2870,6 +3212,12 @@ msgstr "Изтриване на тази контрола?"
 #: reader_settings.lua:1129
 msgid "Delete this custom theme?"
 msgstr "Да се ​​изтрие ли тази персонализирана тема?"
+
+#. Type: message
+#. Context: if is_done then text = _("Delete this downloaded chapter? The CBZ file is removed from the library.") ok_text = _("Delete")
+#: downloads_screen.lua:256
+msgid "Delete this downloaded chapter? The CBZ file is removed from the library."
+msgstr ""
 
 #. Type: message
 #. Context: Съобщение в настройките за бутоните и страниците на стартера.
@@ -3099,17 +3447,77 @@ msgstr "Изтегляне"
 msgid "Download and install the Zen Package Manager for this device."
 msgstr "Изтеглете и инсталирайте Zen Package Manager за това устройство."
 
+#. Type: label
+#. Context: elseif is_active then UIManager:show(Notification:new{ text = _("Download cancelled") }) else
+#: downloads_screen.lua:278
+msgid "Download cancelled"
+msgstr ""
+
+#. Type: label
+#. Context: elseif is_done then UIManager:show(Notification:new{ text = _("Download deleted") }) elseif is_active then
+#: downloads_screen.lua:276
+msgid "Download deleted"
+msgstr ""
+
+#. Type: message
+#. Context: if type(err) == "string" and err ~= "" then return err end return _("Download failed.") end
+#: manager.lua:45 manager.lua:378 manager.lua:449
+msgid "Download failed."
+msgstr ""
+
 #. Type: dialog
 #. Context: Подзаглавие на екраните за обновяване на ZenOS.
 #: opds_browser.lua:532
 msgid "Download failed: "
 msgstr "Неуспешно изтегляне: "
 
+#. Type: message
+#. Context: local row, err = Store.get(id) if not row then return nil, err or _("Download not found.") end if state.active[id] or state.pending_by_id[id] then return row, false end
+#: manager.lua:626
+msgid "Download not found."
+msgstr ""
+
+#. Type: label
+#. Context: else UIManager:show(Notification:new{ text = _("Download queued") }) end
+#: chapters_screen.lua:336
+msgid "Download queued"
+msgstr ""
+
+#. Type: label
+#. Context: else UIManager:show(Notification:new{ text = _("Download removed") }) end
+#: downloads_screen.lua:280
+msgid "Download removed"
+msgstr ""
+
+#. Type: label
+#. Context: if result.state == "downloading" then UIManager:show(Notification:new{ text = _("Download started") }) elseif result.state == "done" then
+#: chapters_screen.lua:328
+msgid "Download started"
+msgstr ""
+
+#. Type: label
+#. Context: if row.state == "done" then local parts = { _("Downloaded") } if row.bytes then parts[#parts + 1] = format_bytes(row.bytes) end
+#: downloads_screen.lua:75 chapter_row.lua:26
+msgid "Downloaded"
+msgstr ""
+
+#. Type: label
+#. Context: text = _("Downloads"), secondary_text = _("Downloaded chapters and queue"), keep_open = true,
+#: sources_screen.lua:87
+msgid "Downloaded chapters and queue"
+msgstr ""
+
 #. Type: setting
 #. Context: Подзаглавие на екраните за обновяване на ZenOS.
 #: zen_updater.lua:1687
 msgid "Downloading"
 msgstr "Изтегляне"
+
+#. Type: format
+#. Context: if percent > 0 then return _("Downloading %d%%"):format(math.floor(percent)), "•" end
+#: downloads_screen.lua:83
+msgid "Downloading %d%%"
+msgstr ""
 
 #. Type: message
 #. Context: Съобщение в редактора на метаданни за книги.
@@ -3122,6 +3530,24 @@ msgstr "Изтегляне на корицата…"
 #: zenpm_installer.lua:310
 msgid "Downloading ZenPM"
 msgstr "Изтегляне на ZenPM"
+
+#. Type: message
+#. Context: else UIManager:show(Notification:new{ text = _("Downloading — hold to cancel.") }) end
+#: downloads_screen.lua:246
+msgid "Downloading — hold to cancel."
+msgstr ""
+
+#. Type: title
+#. Context: name = "manga_downloads", title = _("Downloads"), item_table = {},
+#: chapters_screen.lua:417 downloads_screen.lua:151 sources_screen.lua:86
+msgid "Downloads"
+msgstr ""
+
+#. Type: title
+#. Context: edit_text({ title = _("Downloads folder"), description = _("Folder for downloaded CBZ files. Leave empty to use <library>/Manga."),
+#: manga_settings.lua:537 manga_settings.lua:543
+msgid "Downloads folder"
+msgstr ""
 
 #. Type: label
 #. Context: Надпис в долната лента за състоянието при четене.
@@ -3249,6 +3675,24 @@ msgstr "Активиране на регистрирането на грешки
 msgid "End of book"
 msgstr "Край на книгата"
 
+#. Type: dialog
+#. Context: prompt = ConfirmBox:new{ text = _("End of chapter"), ok_text = _("Next chapter"),
+#: reader_screen.lua:683
+msgid "End of chapter"
+msgstr ""
+
+#. Type: dialog
+#. Context: prompt = ConfirmBox:new{ text = _("End of chapter — this is the last chapter."), ok_text = _("Close"),
+#: reader_screen.lua:700
+msgid "End of chapter — this is the last chapter."
+msgstr ""
+
+#. Type: setting
+#. Context: all = _("All languages"), en = _("English"), de = _("German"),
+#: manga_settings.lua:235
+msgid "English"
+msgstr ""
+
 #. Type: message
 #. Context: { 500, { _("A solid start. Every page is a small win."), _("Pages add up. So does the habit.") } }, { 2000, { _("That's a doorstopper and then some."), _("Enough pages to prop open every door in the house.") } }, { 5000, { _("Thousands o...
 #: reading_wrapped.lua:86
@@ -3290,6 +3734,18 @@ msgstr "Въведете валиден ключ за API на Google Книги
 #: metadata_settings.lua:106
 msgid "Enter a valid Hardcover token without spaces."
 msgstr "Въведете валиден токен с твърди корици без интервали."
+
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/infomessage"):new{ text = _("Enter a valid Suwayomi password without spaces."), })
+#: manga_settings.lua:162
+msgid "Enter a valid Suwayomi password without spaces."
+msgstr ""
+
+#. Type: label
+#. Context: input = current, input_hint = _("Enter a value"), button_text = _("Apply"),
+#: filter_screen.lua:221
+msgid "Enter a value"
+msgstr ""
 
 #. Type: description
 #. Context: Пояснение в редактора на метаданни за книги.
@@ -3417,6 +3873,12 @@ msgstr "Извличане на метаданни"
 msgid "Extras"
 msgstr "Допълнения"
 
+#. Type: error
+#. Context: local error_text = trim(row.error) return error_text ~= "" and (_("Failed: %s"):format(error_text)) or _("Failed"), "!" end
+#: downloads_screen.lua:88 chapter_row.lua:27
+msgid "Failed"
+msgstr ""
+
 #. Type: message
 #. Context: Съобщение в менюто за Wi-Fi мрежи и прозорците за свързване. Съобщение в прозорците за свързване към Wi-Fi на Kobo.
 #: network_switcher.lua:479 kobo.lua:188 kobo.lua:285
@@ -3459,6 +3921,12 @@ msgstr "Задаването на корица на папката не бе у�
 msgid "Failed to submit report: "
 msgstr "Неуспешно изпращане на доклада: "
 
+#. Type: error
+#. Context: local error_text = trim(row.error) return error_text ~= "" and (_("Failed: %s"):format(error_text)) or _("Failed"), "!" end
+#: downloads_screen.lua:88
+msgid "Failed: %s"
+msgstr ""
+
 #. Type: title
 #. Context: local share = percent(author.duration) add(with_covers({ title = _("Favorite author"), icon = icon("tab_authors"), stat = author.name, stat_label = T(_("%1 of reading time"), fmt_time(author.duration)),
 #: reading_wrapped.lua:376
@@ -3488,6 +3956,12 @@ msgstr "Папрат"
 #: native_menu.lua:6
 msgid "File browser"
 msgstr "Управление на файлове"
+
+#. Type: message
+#. Context: if retried then UIManager:show(Notification:new{ text = _("File missing — re-downloading…") }) else
+#: downloads_screen.lua:225
+msgid "File missing — re-downloading…"
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в настройките за бутоните на бързите настройки.
@@ -3549,6 +4023,18 @@ msgstr "Филтър"
 msgid "Filter by status"
 msgstr "Филтриране по статус"
 
+#. Type: title
+#. Context: local title_text = source_title(opts.source) local stack = { { path = {}, nodes = defs, title = _("Filters") } } local closed = false
+#: browse_screen.lua:365 filter_screen.lua:36 filter_screen.lua:96 filter_screen.lua:259 filter_screen.lua:284
+msgid "Filters"
+msgstr ""
+
+#. Type: format
+#. Context: end local filters_text = count > 0 and _("Filters (%d)"):format(count) or _("Filters") local specs = {
+#: browse_screen.lua:365
+msgid "Filters (%d)"
+msgstr ""
+
 #. Type: label
 #. Context: Надпис в редактора на метаданни за книги.
 #: metadata_editor.lua:681 metadata_editor.lua:920 metadata_editor.lua:1046
@@ -3590,6 +4076,30 @@ msgstr "Първо изображение на корица"
 #: author_sort.lua:59 home_settings.lua:1188
 msgid "First name"
 msgstr "Собствено име"
+
+#. Type: setting
+#. Context: text_func = function() return _("Fit mode") .. ": " .. (reader.fit == "page" and _("Fit page") or _("Fit width"))
+#: manga_settings.lua:443
+msgid "Fit mode"
+msgstr ""
+
+#. Type: label
+#. Context: text_func = function() return _("Fit mode (paged)") .. ": " .. (current.fit == "page" and _("Fit page") or _("Fit width"))
+#: reader_settings_screen.lua:91
+msgid "Fit mode (paged)"
+msgstr ""
+
+#. Type: setting
+#. Context: { text = _("Fit page"), radio = true,
+#: reader_settings_screen.lua:92 manga_settings.lua:305 manga_settings.lua:444
+msgid "Fit page"
+msgstr ""
+
+#. Type: setting
+#. Context: { text = _("Fit width"), radio = true,
+#: reader_settings_screen.lua:92 manga_settings.lua:296 manga_settings.lua:444
+msgid "Fit width"
+msgstr ""
 
 #. Type: message
 #. Context: { 5000, { _("Thousands of pages. Your thumb deserves a medal."), _("A small library's worth of page turns.") } }, { 10000, { _("Five figures are in sight. Keep turning."), _("That's a bookshelf you read, not just owned.") } }, { math.hug...
@@ -3644,6 +4154,12 @@ msgstr "Папка"
 #: app_launcher_settings.lua:782
 msgid "Folder buttons"
 msgstr "Бутони на папката"
+
+#. Type: description
+#. Context: title = _("Downloads folder"), description = _("Folder for downloaded CBZ files. Leave empty to use <library>/Manga."), value = downloads.directory or "",
+#: manga_settings.lua:544
+msgid "Folder for downloaded CBZ files. Leave empty to use <library>/Manga."
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в настройките за външния вид и поведението на библиотеката.
@@ -3819,6 +4335,18 @@ msgstr "Общи"
 msgid "Genres"
 msgstr "Жанрове"
 
+#. Type: format
+#. Context: end local text = _("Genres: %s"):format(table.concat(shown, " · ")) if #detail_ref.genres > max_genres then
+#: detail_screen.lua:494
+msgid "Genres: %s"
+msgstr ""
+
+#. Type: setting
+#. Context: en = _("English"), de = _("German"), }
+#: manga_settings.lua:236
+msgid "German"
+msgstr ""
+
 #. Type: label
 #. Context: Надпис в ръководството за първоначална настройка. Надпис в интерфейса на ZenOS.
 #: quickstart_screen.lua:544 quickstart_screen.lua:587 zen_screen.lua:373 zen_screen.lua:379
@@ -3920,6 +4448,18 @@ msgstr "API токен с твърди корици"
 #: battery_page.lua:514 battery_stats_menu.lua:78
 msgid "Health"
 msgstr "Здраве"
+
+#. Type: label
+#. Context: if value == "COMPLETED" then return _("Completed") end if value == "HIATUS" then return _("Hiatus") end if value == "CANCELLED" then return _("Cancelled") end
+#: detail_screen.lua:112
+msgid "Hiatus"
+msgstr ""
+
+#. Type: button
+#. Context: ok_text = _("Zen Bluetooth"), cancel_text = _("HID Passthrough"), ok_callback = function()
+#: incompatible_plugins_check.lua:220
+msgid "HID Passthrough"
+msgstr ""
 
 #. Type: setting
 #. Context: sub_item_table = choices(cfg.details, entry[1], { { "auto", _("Auto") }, { "show", _("Show") }, { "hide", _("Hide") }, }, "auto"),
@@ -4143,6 +4683,12 @@ msgstr "Икона: %1"
 msgid "Icons"
 msgstr "Икони"
 
+#. Type: label
+#. Context: or value == "EXCLUDE" and _("Exclude") or _("Ignore") items[#items + 1] = {
+#: filter_screen.lua:119
+msgid "Ignore"
+msgstr ""
+
 #. Type: setting
 #. Context: { text = _("Image minimap"), checked_func = function() return settings.minimap end,
 #: pin_settings.lua:72
@@ -4166,6 +4712,12 @@ msgstr "Изображение: "
 #: interface_settings.lua:424
 msgid "Image: none"
 msgstr "Изображение: няма"
+
+#. Type: label
+#. Context: local label = state.favorite and (icons.fav_remove .. " " .. _("In favorites")) or (icons.fav_add .. " " .. _("Add to favorites"))
+#: detail_screen.lua:258 detail_screen.lua:472
+msgid "In favorites"
+msgstr ""
 
 #. Type: action
 #. Context: rows[1] = { { text = _("Include") .. (mode == "include" and " ✓" or ""), callback = function() UIManager:close(picker); show_facet(pbw, key, title, "include")
@@ -4407,6 +4959,18 @@ msgstr "Ключови думи"
 msgid "Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Uninstall it and restart the Kindle? Remotes and controllers will need pairing again."
 msgstr "Kindle HID Passthrough е инсталиран и е в конфликт с Bluetooth в ZenOS. Деинсталирайте го и рестартирайте Kindle? Дистанционните и контролерите ще се нуждаят от повторно сдвояване."
 
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/confirmbox"):new{ text = _("Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Which one should handle your Bluetooth devices?") .. "\n\n" .. _("Zen Bluetooth uninstalls Kindle HI...
+#: incompatible_plugins_check.lua:216
+msgid "Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Which one should handle your Bluetooth devices?"
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/confirmbox"):new{ text = _("Kindle HID Passthrough was uninstalled. After the restart, set up your Bluetooth devices in Zen Settings > General > Bluetooth."), dismissable = false,
+#: kindle.lua:121
+msgid "Kindle HID Passthrough was uninstalled. After the restart, set up your Bluetooth devices in Zen Settings > General > Bluetooth."
+msgstr ""
+
 #. Type: title
 #. Context: Име на настройка в настройките за лентата за навигация. Надпис в разделите за навигация и бутоните за бързи настройки. Надпис в контекстното меню за книги и папки. Използва се и на други места в ZenOS.
 #: nav_button_model.lua:16 context_menu_file_dialog.lua:521 context_menu_file_dialog.lua:967 kindle_virtual_library.lua:429 kindle_virtual_library.lua:476 navbar.lua:259 navbar_settings.lua:170
@@ -4575,6 +5139,12 @@ msgstr "Леви елементи"
 msgid "Left stick"
 msgstr "Ляв стик"
 
+#. Type: setting
+#. Context: { text = _("Left to right"), radio = true,
+#: reader_settings_screen.lua:82 manga_settings.lua:285 manga_settings.lua:437
+msgid "Left to right"
+msgstr ""
+
 #. Type: label
 #. Context: if Settings.syncedMargins(ui, "h_page_margins") then option("h_page_margins", true, _("Left/Right")) else
 #: reader_controls.lua:225
@@ -4598,6 +5168,12 @@ msgstr "Библиотека"
 #: background.lua:53
 msgid "Library background was disabled because the image file was not found."
 msgstr "Фонът на библиотеката беше деактивиран, защото файлът с изображението не беше намерен."
+
+#. Type: setting
+#. Context: local shown = configured ~= "" and configured or (_("Library folder") .. "/Manga") return _("Downloads folder") .. ": "
+#: manga_settings.lua:536
+msgid "Library folder"
+msgstr ""
 
 #. Type: title
 #. Context: Заглавие в ръководството за първоначална настройка.
@@ -4660,10 +5236,58 @@ msgid "Load more"
 msgstr "Зареждане на още"
 
 #. Type: message
+#. Context: local push_enabled = server.push_read_state ~= false local ok_run, result, err = pcall(loading.run, _("Loading chapters…"), function() local list, fetch_err = refresh_chapters(client, manga_id, push_enabled)
+#: chapters_screen.lua:604
+msgid "Loading chapters…"
+msgstr ""
+
+#. Type: message
+#. Context: local chapter = target.chapter local ok_run, result, err = pcall(loading.run, _("Loading chapter…"), function() local prepared, prep_err = prepare_chapter(state.client, state.server, chapter, {
+#: reader_screen.lua:813 reader_screen.lua:1370
+msgid "Loading chapter…"
+msgstr ""
+
+#. Type: message
+#. Context: local filters_doc, filter_vars = queries.sourceFilters(source.id) local filters_data = loading.run(_("Loading filters…"), function() return client:graphql(filters_doc, filter_vars)
+#: browse_screen.lua:194 browse_screen.lua:617
+msgid "Loading filters…"
+msgstr ""
+
+#. Type: message
+#. Context: source.id, initial_type, 1, initial_query, initial_changes) local data, err = loading.run(_("Loading manga…"), function() return client:graphql(initial_doc, initial_vars)
+#: browse_screen.lua:218 browse_screen.lua:290
+msgid "Loading manga…"
+msgstr ""
+
+#. Type: message
+#. Context: if not state.page_source then return end local ok_run, result, err = pcall(loading.run, _("Loading page…"), function() local path, download_err = state.page_source:get(target + 1)
+#: reader_screen.lua:757 reader_screen.lua:916 reader_screen.lua:977
+msgid "Loading page…"
+msgstr ""
+
+#. Type: message
+#. Context: local client = Client.new(server) local ok_run, result, err = pcall(loading.run, _("Loading series…"), function() if server.push_read_state ~= false then
+#: detail_screen.lua:184
+msgid "Loading series…"
+msgstr ""
+
+#. Type: message
+#. Context: local client = Client.new(server) local sources, err = loading.run(_("Loading sources…"), function() local data, request_err = client:graphql(queries.sources())
+#: sources_screen.lua:27
+msgid "Loading sources…"
+msgstr ""
+
+#. Type: message
 #. Context: if next(session.text_filters) then summary[#summary + 1] = _("Text") end if session.loading then summary[#summary + 1] = _("Loading…") end local standalone = pbw._zen_standalone
 #: annotation_viewer.lua:454
 msgid "Loading…"
 msgstr "Зареждане…"
+
+#. Type: label
+#. Context: if type(source.lang) == "string" and source.lang ~= "" then parts[#parts + 1] = source.lang == "localsourcelang" and _("Local") or source.lang:upper() end
+#: sources_model.lua:47
+msgid "Local"
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в панела за бързи настройки. Име на настройка в настройките за бутоните на бързите настройки.
@@ -4694,6 +5318,12 @@ msgstr "Режим на заключване"
 #: annotation_settings.lua:43
 msgid "Long"
 msgstr "Дълго"
+
+#. Type: setting
+#. Context: { text = _("Long strip"), radio = true,
+#: reader_settings_screen.lua:72 manga_settings.lua:265 manga_settings.lua:430
+msgid "Long strip"
+msgstr ""
 
 #. Type: label
 #. Context: Надпис на екрана за четене.
@@ -4755,11 +5385,23 @@ msgstr "Управление на профили"
 msgid "Manga"
 msgstr "Манга"
 
+#. Type: message
+#. Context: and ok_queries and type(queries) == "table" and type(queries.aboutServer) == "function") then show(_("Manga API is not available.")) return
+#: manga_settings.lua:199 manga_settings.lua:205
+msgid "Manga API is not available."
+msgstr ""
+
 #. Type: dialog
 #. Context: Текст на диалогов прозорец в лентата за навигация на библиотеката.
 #: navbar.lua:1282
 msgid "Manga folder not found: "
 msgstr "Папката за манга не е намерена: "
+
+#. Type: title
+#. Context: picker = require("common/ui/zen_menu_picker"){ title = _("Manga Sources"), items = items,
+#: sources_screen.lua:112
+msgid "Manga Sources"
+msgstr ""
 
 #. Type: label
 #. Context: local items = { { text = _("Map a button"), keep_menu_open = true, icon_file = GlyphIcons.iconPath("plus"),
@@ -4772,6 +5414,18 @@ msgstr "Бутон за картографиране"
 #: bluetooth_switcher.lua:182 bluetooth_switcher.lua:224
 msgid "Map buttons"
 msgstr "Бутони на картата"
+
+#. Type: status
+#. Context: else message = is_read and _("Marked as read") or _("Marked as unread") end
+#: chapters_screen.lua:377 chapters_screen.lua:380
+msgid "Marked as read"
+msgstr ""
+
+#. Type: status
+#. Context: else message = is_read and _("Marked as read") or _("Marked as unread") end
+#: chapters_screen.lua:377 chapters_screen.lua:380
+msgid "Marked as unread"
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в настройките за доставчиците на метаданни за книги.
@@ -4940,6 +5594,18 @@ msgstr "минути"
 #: extras_settings.lua:217
 msgid "Missing: %1"
 msgstr "Липсва: %1"
+
+#. Type: action
+#. Context: specs[#specs + 1] = { text = state.browse_type == "LATEST" and _("Mode: Latest") or _("Mode: Popular"), callback = toggle_mode,
+#: browse_screen.lua:378
+msgid "Mode: Latest"
+msgstr ""
+
+#. Type: action
+#. Context: specs[#specs + 1] = { text = state.browse_type == "LATEST" and _("Mode: Latest") or _("Mode: Popular"), callback = toggle_mode,
+#: browse_screen.lua:378
+msgid "Mode: Popular"
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в настройките за статистиката за четене.
@@ -5368,10 +6034,34 @@ msgid "No changelog provided."
 msgstr "Няма предоставен списък с промени."
 
 #. Type: message
+#. Context: local message = TextWidget:new{ text = _("No chapters found for this series."), face = Font:getFace("infofont", 20),
+#: chapters_screen.lua:438
+msgid "No chapters found for this series."
+msgstr ""
+
+#. Type: message
+#. Context: if not state.read_target then UIManager:show(Notification:new{ text = _("No chapters to read.") }) return
+#: detail_screen.lua:331
+msgid "No chapters to read."
+msgstr ""
+
+#. Type: message
 #. Context: Съобщение на екрана за четене.
 #: book_info_widget.lua:321
 msgid "No description."
 msgstr "Без описание."
+
+#. Type: message
+#. Context: local message = TextBoxWidget:new{ text = _("No downloads yet.") .. "\n\n" .. _("Open a series, go to its chapter list and tap the download icon next to a chapter. Downloaded chapters are saved as CBZ books in your library and can be rea...
+#: downloads_screen.lua:298
+msgid "No downloads yet."
+msgstr ""
+
+#. Type: message
+#. Context: local message = TextBoxWidget:new{ text = _("No favorites yet.") .. "\n\n" .. _("Open a series from a source and tap Add to favorites."),
+#: library_screen.lua:242
+msgid "No favorites yet."
+msgstr ""
 
 #. Type: message
 #. Context: Съобщение на екрана за четене.
@@ -5398,6 +6088,24 @@ msgid "No launchable plugin menus found"
 msgstr "Не са намерени менюта на плъгини за стартиране"
 
 #. Type: message
+#. Context: and _("No manga matches the current filters or search.") or _("No manga found for this source.") local hint = is_filtered
+#: browse_screen.lua:421
+msgid "No manga found for this source."
+msgstr ""
+
+#. Type: message
+#. Context: local message = is_filtered and _("No manga matches the current filters or search.") or _("No manga found for this source.")
+#: browse_screen.lua:420
+msgid "No manga matches the current filters or search."
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/confirmbox"):new{ text = _("No manga server is configured. Set the Suwayomi server URL in Manga settings."), ok_text = _("Set up server"),
+#: init.lua:56
+msgid "No manga server is configured. Set the Suwayomi server URL in Manga settings."
+msgstr ""
+
+#. Type: message
 #. Context: Съобщение в редактора на метаданни за книги.
 #: metadata_editor.lua:177
 msgid "No metadata matches were found."
@@ -5420,6 +6128,12 @@ msgstr "Няма активирани доставчици на метаданн
 #: zen_bugreporter.lua:237
 msgid "No network connection. Please connect to Wi-Fi and try again."
 msgstr "Няма мрежова връзка. Моля, свържете се с Wi-Fi и опитайте отново."
+
+#. Type: message
+#. Context: elseif kind == "no_pages" then return _("No pages found for this chapter.") elseif kind == "too_large" then
+#: errors.lua:32
+msgid "No pages found for this chapter."
+msgstr ""
 
 #. Type: message
 #. Context: Съобщение на началната страница и в нейните уиджети.
@@ -5456,6 +6170,18 @@ msgstr "Все още няма статистика за четене."
 #: reading_wrapped.lua:186
 msgid "No schedule. Just books, whenever."
 msgstr "Без график. Просто книги, когато ви се прииска."
+
+#. Type: dialog
+#. Context: and _("No sources — install extensions on your Suwayomi server.") or _("No sources match the current language/NSFW filters.") UIManager:show(ConfirmBox:new{
+#: sources_screen.lua:60
+msgid "No sources match the current language/NSFW filters."
+msgstr ""
+
+#. Type: message
+#. Context: local message = #sources == 0 and _("No sources — install extensions on your Suwayomi server.") or _("No sources match the current language/NSFW filters.")
+#: sources_screen.lua:59
+msgid "No sources — install extensions on your Suwayomi server."
+msgstr ""
 
 #. Type: dialog
 #. Context: Текст на диалогов прозорец в менюто за действия чрез жестове и преки пътища. Съобщение на екрана за четене.
@@ -5589,6 +6315,12 @@ msgstr "NotionSync"
 msgid "now"
 msgstr "сега"
 
+#. Type: label
+#. Context: end if source.is_nsfw then parts[#parts + 1] = _("NSFW") end return table.concat(parts, " · ")
+#: sources_model.lua:49
+msgid "NSFW"
+msgstr ""
+
 #. Type: setting
 #. Context: Име на настройка в настройките за външния вид и поведението на четеца.
 #: reader_settings.lua:585
@@ -5600,6 +6332,12 @@ msgstr "от"
 #: status_bar.lua:358 incognito_mode.lua:248 bluetooth_switcher.lua:343 network_switcher.lua:938 network_switcher.lua:956 network_switcher.lua:1025 reader_controls.lua:876 reader_top_status_bar.lua:205 library_settings.lua:1201 reader_settings.lua:1837 home_settings.lua:589 home_settings.lua:600
 msgid "Off"
 msgstr "Изкл."
+
+#. Type: message
+#. Context: if kind == "offline" then return _("Offline — could not reach the manga server.") elseif kind == "unauthorized" then
+#: errors.lua:8
+msgid "Offline — could not reach the manga server."
+msgstr ""
 
 #. Type: button
 #. Context: Надпис върху бутон във формуляра за докладване на грешки. Име на действие в предупреждението за необходимия плъгин CoverBrowser. Надпис върху бутон на екраните за обновяване на ZenOS. Използва се и на други места в ZenOS.
@@ -5668,6 +6406,18 @@ msgid "One per line"
 msgstr "По един на ред"
 
 #. Type: label
+#. Context: local value = trim(status):upper() if value == "ONGOING" then return _("Ongoing") end if value == "COMPLETED" then return _("Completed") end
+#: detail_screen.lua:110
+msgid "Ongoing"
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(InfoMessage:new{ text = _("Online manga is not available."), })
+#: navbar.lua:1297
+msgid "Online manga is not available."
+msgstr ""
+
+#. Type: label
 #. Context: if #new_books > 0 then text = text .. "\n\n" .. _("Only for books without their own setting:") .. "\n" .. table.concat(new_books, "\n")
 #: menus.lua:108
 msgid "Only for books without their own setting:"
@@ -5715,6 +6465,18 @@ msgstr "Отворете"
 msgid "Open a book to see every reader menu, such as those under Typesetting and Navigation."
 msgstr "Отворете книга, за да видите всички менюта на четеца, като например тези под „Набиране на текст“ и „Навигация“."
 
+#. Type: message
+#. Context: text = _("No favorites yet.") .. "\n\n" .. _("Open a series from a source and tap Add to favorites."), face = Font:getFace("infofont", 20),
+#: library_screen.lua:243
+msgid "Open a series from a source and tap Add to favorites."
+msgstr ""
+
+#. Type: message
+#. Context: text = _("No downloads yet.") .. "\n\n" .. _("Open a series, go to its chapter list and tap the download icon next to a chapter. Downloaded chapters are saved as CBZ books in your library and can be read offline."), face = Font:getFace("...
+#: downloads_screen.lua:299
+msgid "Open a series, go to its chapter list and tap the download icon next to a chapter. Downloaded chapters are saved as CBZ books in your library and can be read offline."
+msgstr ""
+
 #. Type: setting
 #. Context: local function double_tap() return select(2, BookOpenTap.tapActions(config.developer)) end local tap_action_text = { open = _("Open book"), menu = _("Open context menu"), none = _("Nothing") } -- Pickers store only the single-tap action;...
 #: library_settings.lua:1267
@@ -5745,6 +6507,12 @@ msgstr "Отворете страницата с твърди корици с ж
 msgid "Open Library"
 msgstr "Отворена библиотека"
 
+#. Type: button
+#. Context: text = message, ok_text = _("Open Manga settings"), cancel_text = _("Close"),
+#: sources_screen.lua:63
+msgid "Open Manga settings"
+msgstr ""
+
 #. Type: setting
 #. Context: Име на настройка в настройките за бутоните и страниците на стартера.
 #: app_launcher_settings.lua:1113
@@ -5756,6 +6524,12 @@ msgstr "Отворете менюто за стартиране"
 #: book_status.lua:188
 msgid "Open next file"
 msgstr "Отваряне на следващия файл"
+
+#. Type: setting
+#. Context: { text = _("Open Online Manga"), checked_func = function() return config.navbar.manga_action == "online" end,
+#: navbar_settings.lua:1223
+msgid "Open Online Manga"
+msgstr ""
 
 #. Type: label
 #. Context: library = { { "open_previous_document", true, _("Open previous document") }, { "zen_ui_show_home", true }, { "zen_ui_show_library", true }, { "zen_ui_show_stats", true },
@@ -5961,6 +6735,30 @@ msgstr "Преглед на страници"
 msgid "Page browser"
 msgstr "Браузър на страници"
 
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/infomessage"):new{ text = removed > 0 and _("Page cache cleared.") or _("Page cache is already empty."),
+#: manga_settings.lua:568
+msgid "Page cache cleared."
+msgstr ""
+
+#. Type: message
+#. Context: text = removed > 0 and _("Page cache cleared.") or _("Page cache is already empty."), })
+#: manga_settings.lua:569
+msgid "Page cache is already empty."
+msgstr ""
+
+#. Type: setting
+#. Context: text_func = function() return _("Page cache limit") .. ": " .. T(_("%1 MB"), tostring(performance.cache.page_max_mb))
+#: manga_settings.lua:507
+msgid "Page cache limit"
+msgstr ""
+
+#. Type: label
+#. Context: [24] = _("Volume up"), [25] = _("Volume down"), [27] = _("Camera"), [82] = _("Menu"), [84] = _("Search"), [92] = _("Page up"), [93] = _("Page down"), [62] = _("Space"), [61] = "Tab", [66] = "Enter", [67] = "Backspace", [111] = "Esc", [11...
+#: hid_pads.lua:31
+msgid "Page down"
+msgstr ""
+
 #. Type: label
 #. Context: KEYS = { { "LPgFwd", _("Page forward") }, { "LPgBack", _("Page back") }, { "Up", _("Up") }, { "Down", _("Down") }, { "Left", _("Left") }, { "Right", _("Right") },
 #: hid_keys.lua:14
@@ -5985,11 +6783,23 @@ msgstr "Формат на номер на страница"
 msgid "Page stream"
 msgstr "Поток на страниците"
 
+#. Type: label
+#. Context: [24] = _("Volume up"), [25] = _("Volume down"), [27] = _("Camera"), [82] = _("Menu"), [84] = _("Search"), [92] = _("Page up"), [93] = _("Page down"), [62] = _("Space"), [61] = "Tab", [66] = "Enter", [67] = "Backspace", [111] = "Esc", [11...
+#: hid_pads.lua:31
+msgid "Page up"
+msgstr ""
+
 #. Type: setting
 #. Context: Име на настройка в настройките за външния вид и поведението на библиотеката.
 #: library_settings.lua:994
 msgid "Page x / y"
 msgstr "Страница x / y"
+
+#. Type: setting
+#. Context: { text = _("Paged"), radio = true,
+#: reader_settings_screen.lua:72 manga_settings.lua:256 manga_settings.lua:430
+msgid "Paged"
+msgstr ""
 
 #. Type: unit
 #. Context: Мерна единица за количество или време в настройките за цели за четене и съответния уиджет на началната страница. Мерна единица за количество или време на страницата със статистика за четенето. Мерна единица за количество или време в настройките за бутоните и страниците на стартера. Използва се и на други места в ZenOS.
@@ -6056,6 +6866,12 @@ msgstr "Сдвоени"
 #: advanced_settings.lua:38
 msgid "Partial pages refresh"
 msgstr "Частично опресняване на страниците"
+
+#. Type: setting
+#. Context: text_func = function() return _("Password") .. ": " .. M.maskedPassword(MangaPassword.get()) end,
+#: manga_settings.lua:352
+msgid "Password"
+msgstr ""
 
 #. Type: label
 #. Context: Надпис в менюто за Wi-Fi мрежи и прозорците за свързване.
@@ -6231,6 +7047,12 @@ msgstr "Позиция"
 msgid "Prefer large covers"
 msgstr "Предпочитайте големи корици"
 
+#. Type: setting
+#. Context: local value = performance.preload_pages return _("Preload pages (paged)") .. ": " .. (value == 0 and _("Off") or T(_("%1 pages"), value))
+#: manga_settings.lua:459
+msgid "Preload pages (paged)"
+msgstr ""
+
 #. Type: title
 #. Context: Заглавие в настройките за действия по график и екрана при заспиване на устройството. Заглавие в настройките за външния вид и поведението на четеца. Заглавие в настройките за подредбата и уиджетите на началната страница.
 #: global_settings.lua:298 reader_settings.lua:1408 home_settings.lua:2049 home_settings.lua:2127
@@ -6255,6 +7077,12 @@ msgstr "Преса"
 msgid "Press a button on %1…"
 msgstr "Натиснете бутон на %1…"
 
+#. Type: message
+#. Context: require("modules/menu/bluetooth_keys").show({ address = "android", name = _("Map buttons"), prompt = _("Press a button…"), }, plugin)
+#: general_settings.lua:72
+msgid "Press a button…"
+msgstr ""
+
 #. Type: label
 #. Context: Надпис в ръководството за първоначална настройка. Надпис в лентата за навигация на библиотеката.
 #: quickstart_screen.lua:519 navbar.lua:344
@@ -6272,6 +7100,12 @@ msgstr "Преглед"
 #: annotation_settings.lua:42
 msgid "Preview length"
 msgstr "Дължина на предварителния преглед"
+
+#. Type: button
+#. Context: local prev_button = Button:new{ text = _("Previous"), enabled = state.page > 1,
+#: browse_screen.lua:511 chapters_screen.lua:491 downloads_screen.lua:359 library_screen.lua:320
+msgid "Previous"
+msgstr ""
 
 #. Type: label
 #. Context: { "page_jmp", 1, _("Next page") }, { "page_jmp", -1, _("Previous page") }, { "next_chapter", true, _("Next chapter") }, { "prev_chapter", true, _("Previous chapter") }, { "zen_ui_show_toc", true }, { "zen_ui_show_book_switcher", true },
@@ -6327,6 +7161,12 @@ msgstr "Лента за прогрес"
 msgid "Progress labels"
 msgstr "Етикети за прогрес"
 
+#. Type: message
+#. Context: UIManager:show(Notification:new{ text = _("Progress saved locally; sync will retry later."), })
+#: reader_screen.lua:548
+msgid "Progress saved locally; sync will retry later."
+msgstr ""
+
 #. Type: dialog
 #. Context: Текст на диалогов прозорец в предупрежденията за несъвместими плъгини.
 #: incompatible_plugins_check.lua:218
@@ -6339,11 +7179,23 @@ msgstr "Project: Title не е съвместим с ZenOS."
 msgid "Publisher"
 msgstr "Издател"
 
+#. Type: label
+#. Context: if value == "CANCELLED" then return _("Cancelled") end if value == "PUBLISHING" then return _("Publishing") end if value == "" or value == "UNKNOWN" then return nil end
+#: detail_screen.lua:114
+msgid "Publishing"
+msgstr ""
+
 #. Type: setting
 #. Context: Име на настройка в настройките за външния вид и поведението на четеца.
 #: reader_settings.lua:106
 msgid "Purple"
 msgstr "Лилаво"
+
+#. Type: setting
+#. Context: { text = _("Push read state"), checked_func = function() return server.push_read_state ~= false end,
+#: manga_settings.lua:420
+msgid "Push read state"
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в панела за бързи настройки.
@@ -6356,6 +7208,18 @@ msgstr "Пъзел"
 #: reading_wrapped.lua:93
 msgid "Quality over quantity. Very dignified."
 msgstr "Качеството е по-важно от количеството. Много достойно."
+
+#. Type: label
+#. Context: elseif row.state == "queued" then return _("Queued"), "…" elseif row.state == "downloading" then
+#: downloads_screen.lua:79 chapter_row.lua:21
+msgid "Queued"
+msgstr ""
+
+#. Type: message
+#. Context: elseif row.state == "queued" then UIManager:show(Notification:new{ text = _("Queued — hold to cancel.") }) else
+#: downloads_screen.lua:244
+msgid "Queued — hold to cancel."
+msgstr ""
 
 #. Type: title
 #. Context: Заглавие в ръководството за първоначална настройка.
@@ -6453,6 +7317,12 @@ msgstr "Обхват"
 msgid "Rating"
 msgstr "Рейтинг"
 
+#. Type: label
+#. Context: local target = state.read_target button:setText(icons.reading .. " " .. (target and target.label or _("Read")), state.info_w)
+#: detail_screen.lua:267 detail_screen.lua:480 reader_model.lua:168 reader_model.lua:180
+msgid "Read"
+msgstr ""
+
 #. Type: action
 #. Context: Надпис върху бутон в браузъра за онлайн каталози с книги.
 #: opds_browser.lua:2212
@@ -6501,6 +7371,12 @@ msgstr "Действие за четене"
 msgid "Reader controls"
 msgstr "Управление на четеца"
 
+#. Type: title
+#. Context: name = "manga_reader_settings", title = _("Reader settings"), item_table = {
+#: reader_settings_screen.lua:67
+msgid "Reader settings"
+msgstr ""
+
 #. Type: setting
 #. Context: Име на настройка в настройките за външния вид и поведението на четеца.
 #: reader_settings.lua:1263
@@ -6537,6 +7413,12 @@ msgstr "Дни за четене"
 msgid "Reading days per book on average"
 msgstr "Средно дни за четене на книга"
 
+#. Type: setting
+#. Context: text_func = function() return _("Reading direction") .. ": " .. (reader.direction == "ltr" and _("Left to right") or _("Right to left"))
+#: reader_settings_screen.lua:81 manga_settings.lua:436
+msgid "Reading direction"
+msgstr ""
+
 #. Type: title
 #. Context: return { title = _("Reading Font"), description = _("Applies to every book, replacing the font each book had saved."),
 #: quickstart_pages.lua:629
@@ -6554,6 +7436,12 @@ msgstr "Цели за четене"
 #: home_settings.lua:2219
 msgid "Reading goals font size"
 msgstr "Размер на шрифта на цели за четене"
+
+#. Type: setting
+#. Context: text_func = function() return _("Reading mode") .. ": " .. (reader.mode == "strip" and _("Long strip") or _("Paged"))
+#: reader_settings_screen.lua:71 manga_settings.lua:429
+msgid "Reading mode"
+msgstr ""
 
 #. Type: title
 #. Context: -- The books read in the winning hours; an all-day reader gets the year's top books. add(with_covers({ title = _("Reading rhythm"), icon = icon(band.icon), stat = band.label, stat_label = band.range, description = any(band.quips) }, band...
@@ -6663,6 +7551,12 @@ msgstr "Документи с променливо оформление (epub, f
 msgid "Refresh"
 msgstr "Опресняване"
 
+#. Type: message
+#. Context: state.updating = true local ok_run, result, err = pcall(loading.run, _("Refreshing chapters…"), function() local list, fetch_err = refresh_chapters(state.client, state.manga_id,
+#: chapters_screen.lua:211
+msgid "Refreshing chapters…"
+msgstr ""
+
 #. Type: setting
 #. Context: Име на настройка в настройките за подредбата и уиджетите на началната страница.
 #: home_settings.lua:788 home_settings.lua:1665
@@ -6753,11 +7647,23 @@ msgstr "Да се премахне ли тази книга от архива?"
 msgid "Remove this book from history?"
 msgstr "Да се премахне ли тази книга от историята?"
 
+#. Type: message
+#. Context: else text = _("Remove this failed download from the list?") ok_text = _("Remove")
+#: downloads_screen.lua:262
+msgid "Remove this failed download from the list?"
+msgstr ""
+
 #. Type: dialog
 #. Context: Текст на диалогов прозорец в настройките за външния вид и поведението на библиотеката.
 #: library_settings.lua:1149
 msgid "Remove this folder from additional home folders?"
 msgstr "Да се премахне ли тази папка от допълнителните начални папки?"
+
+#. Type: label
+#. Context: UIManager:setDirty(screen, "ui") UIManager:show(Notification:new{ text = _("Removed from favorites") }) else
+#: detail_screen.lua:287
+msgid "Removed from favorites"
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в настройките за подредбата и уиджетите на началната страница. Надпис в менюто за колекции от книги. Надпис в контекстното меню за книги и папки.
@@ -6819,6 +7725,12 @@ msgstr "Да се върнат ли настройките на Управлен
 msgid "Reset End of book settings to defaults?"
 msgstr "Да се нулират ли настройките за край на книгата до фабричните?"
 
+#. Type: label
+#. Context: items[#items + 1] = { text = icons.clear .. " " .. _("Reset filters"), dim = not filters_model.has_overrides(working),
+#: filter_screen.lua:78
+msgid "Reset filters"
+msgstr ""
+
 #. Type: setting
 #. Context: Име на настройка в настройките за външния вид на интерфейса.
 #: interface_settings.lua:317
@@ -6830,6 +7742,12 @@ msgstr "Възстановяване на шрифта"
 #: interface_settings.lua:322
 msgid "Reset font family and size to default?"
 msgstr "Да се възстановят ли стандартните семейство и размер на шрифта?"
+
+#. Type: action
+#. Context: { text = _("Reset series settings"), callback = reset,
+#: reader_settings_screen.lua:110
+msgid "Reset series settings"
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в настройките за външния вид и поведението на библиотеката.
@@ -6939,6 +7857,18 @@ msgstr "Възстановяването на метаданните не бе �
 msgid "Resume from page"
 msgstr "Възобновяване от страница"
 
+#. Type: button
+#. Context: text = errors.message(err), ok_text = _("Retry"), cancel_text = _("Close"),
+#: browse_screen.lua:59 chapters_screen.lua:50 detail_screen.lua:55 reader_screen.lua:73 sources_screen.lua:45
+msgid "Retry"
+msgstr ""
+
+#. Type: message
+#. Context: if retried then UIManager:show(Notification:new{ text = _("Retrying download…") }) else
+#: chapters_screen.lua:302 downloads_screen.lua:237
+msgid "Retrying download…"
+msgstr ""
+
 #. Type: setting
 #. Context: Име на настройка в настройките за допълнителни функции и интеграции.
 #: extras_settings.lua:154
@@ -6980,6 +7910,12 @@ msgstr "Десни елементи"
 #: hid_pads.lua:26
 msgid "Right stick"
 msgstr "Десен стик"
+
+#. Type: setting
+#. Context: { text = _("Right to left"), radio = true,
+#: reader_settings_screen.lua:82 manga_settings.lua:276 manga_settings.lua:437
+msgid "Right to left"
+msgstr ""
 
 #. Type: title
 #. Context: Заглавие в настройките за бутоните на бързите настройки. Име на настройка в панела за бързи настройки.
@@ -7101,6 +8037,12 @@ msgstr "Запазването на метаданните не бе успеш�
 msgid "Saving metadata…"
 msgstr "Запазване на метаданните…"
 
+#. Type: message
+#. Context: else local ok_run, result = pcall(loading.run, _("Saving progress…"), function() local pushed, remaining, flush_err = sync.flush(state.client)
+#: reader_screen.lua:531
+msgid "Saving progress…"
+msgstr ""
+
 #. Type: title
 #. Context: return { title = _("Scaling"), description = _("Font sizes set by hand can end up too small or too large, most of all on low-DPI screens.") .. "\n\n"
 #: quickstart_pages.lua:677
@@ -7180,6 +8122,12 @@ msgid "Search"
 msgstr "Търсене"
 
 #. Type: title
+#. Context: dialog = createZenDialog{ title = _("Search %s"):format(state.label), input = state.query,
+#: browse_screen.lua:641
+msgid "Search %s"
+msgstr ""
+
+#. Type: title
 #. Context: input = require("ui/widget/inputdialog"):new{ title = _("Search annotations"), input = session.query, buttons = {{
 #: annotation_viewer.lua:605
 msgid "Search annotations"
@@ -7215,6 +8163,12 @@ msgstr "Резултати от търсенето"
 msgid "Search settings"
 msgstr "Настройки за търсене"
 
+#. Type: title
+#. Context: local function update_title() local title = state.query ~= "" and _("Search: %s"):format(state.query) or state.label screen.title = title
+#: browse_screen.lua:301 browse_screen.lua:312
+msgid "Search: %s"
+msgstr ""
+
 #. Type: message
 #. Context: Съобщение в менюто за Bluetooth устройства и прозорците за сдвояване.
 #: bluetooth_switcher.lua:264 bluetooth_switcher.lua:351
@@ -7232,6 +8186,12 @@ msgstr "Търсят се мрежи…"
 #: metadata_editor.lua:485 metadata_editor.lua:584 metadata_editor.lua:746 metadata_editor.lua:889
 msgid "Searching metadata…"
 msgstr "Търсене на метаданни…"
+
+#. Type: message
+#. Context: state.source.id, manga_type, page_number, query, filters) local text = state.query ~= "" and _("Searching…") or _("Loading manga…") local response, request_err = loading.run(text, function()
+#: browse_screen.lua:290
+msgid "Searching…"
+msgstr ""
 
 #. Type: label
 #. Context: Надпис в менюто за Wi-Fi мрежи и прозорците за свързване.
@@ -7305,6 +8265,12 @@ msgstr "Поредици"
 msgid "series"
 msgstr "поредици"
 
+#. Type: title
+#. Context: name = "manga_detail", title = _("Series details"), item_table = {},
+#: detail_screen.lua:228
+msgid "Series details"
+msgstr ""
+
 #. Type: label
 #. Context: Надпис в групите по автор, поредица и етикет в библиотеката.
 #: group_view.lua:881
@@ -7316,6 +8282,18 @@ msgstr "Номер в поредицата"
 #: metadata_editor.lua:1058 metadata_editor.lua:1181 metadata_editor.lua:34
 msgid "Series position must be a number."
 msgstr "Позицията в серията трябва да е число."
+
+#. Type: setting
+#. Context: { text = _("Server language"), sub_item_table = language_items,
+#: manga_settings.lua:408
+msgid "Server language"
+msgstr ""
+
+#. Type: title
+#. Context: edit_text({ title = _("Server URL"), description = _("Suwayomi server address, e.g. https://suwayomi.example.com"),
+#: manga_settings.lua:319 manga_settings.lua:324
+msgid "Server URL"
+msgstr ""
 
 #. Type: label
 #. Context: Надпис на страницата със статистика за четенето.
@@ -7418,6 +8396,18 @@ msgstr "Задаване на макс. брой файлове за синхр.
 #: opds_browser.lua:1853
 msgid "Set sync folder"
 msgstr "Задаване на папка за синхронизация"
+
+#. Type: message
+#. Context: if server.base_url == "" then show(_("Set the Manga server URL first.")) return
+#: manga_settings.lua:191
+msgid "Set the Manga server URL first."
+msgstr ""
+
+#. Type: button
+#. Context: text = _("No manga server is configured. Set the Suwayomi server URL in Manga settings."), ok_text = _("Set up server"), cancel_text = _("Cancel"),
+#: init.lua:57
+msgid "Set up server"
+msgstr ""
 
 #. Type: action
 #. Context: if spec and spec.pick then table.insert(actions, 1, {{ text = _("Set value"), callback = function() close()
@@ -7630,6 +8620,12 @@ msgid "Show new banner"
 msgstr "Показване на банер за ново"
 
 #. Type: setting
+#. Context: { text = _("Show NSFW sources"), checked_func = function() return server.show_nsfw ~= false end,
+#: manga_settings.lua:412
+msgid "Show NSFW sources"
+msgstr ""
+
+#. Type: setting
 #. Context: Име на настройка в настройките за външния вид и поведението на четеца.
 #: reader_settings.lua:85
 msgid "Show other items"
@@ -7827,6 +8823,12 @@ msgstr "Плъзгащ пъзел"
 msgid "Soft hyphens only"
 msgstr "Само меки тирета"
 
+#. Type: status
+#. Context: elseif flush_err then message = _("Some changes could not be synced.") else
+#: chapters_screen.lua:375
+msgid "Some changes could not be synced."
+msgstr ""
+
 #. Type: message
 #. Context: _("Whatever you had planned that day, the book won."), _("Someone texted you that day. They're still waiting."), _("You said \"one more page\" exactly %1 times."),
 #: reading_wrapped.lua:159
@@ -7923,11 +8925,35 @@ msgstr "Ред на сортиране"
 msgid "Sort series"
 msgstr "Сортиране на поредици"
 
+#. Type: label
+#. Context: local sort_button = toolbar_button(screen, icons.sort .. " " .. (state.order == "oldest" and _("Sort: Oldest") or _("Sort: Newest")), function()
+#: chapters_screen.lua:405
+msgid "Sort: Newest"
+msgstr ""
+
+#. Type: label
+#. Context: local sort_button = toolbar_button(screen, icons.sort .. " " .. (state.order == "oldest" and _("Sort: Oldest") or _("Sort: Newest")), function()
+#: chapters_screen.lua:405
+msgid "Sort: Oldest"
+msgstr ""
+
+#. Type: format
+#. Context: if state.source.label then add_info(meta_line(_("Source: %s"):format(state.source.label)), line_gap) end
+#: detail_screen.lua:458
+msgid "Source: %s"
+msgstr ""
+
 #. Type: setting
 #. Context: Име на настройка в настройките за доставчиците на метаданни за книги.
 #: metadata_settings.lua:162
 msgid "Sources"
 msgstr "Източници"
+
+#. Type: label
+#. Context: [24] = _("Volume up"), [25] = _("Volume down"), [27] = _("Camera"), [82] = _("Menu"), [84] = _("Search"), [92] = _("Page up"), [93] = _("Page down"), [62] = _("Space"), [61] = "Tab", [66] = "Enter", [67] = "Backspace", [111] = "Esc", [11...
+#: hid_pads.lua:31
+msgid "Space"
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в настройките за бутоните и страниците на стартера. Име на настройка в настройките за бутоните на бързите настройки. Име на настройка в настройките за подредбата и уиджетите на началната страница. Използва се и на други места в ZenOS.
@@ -7976,6 +9002,12 @@ msgstr "Започнете да четете книга, за да запълн�
 #: reading_wrapped.lua:124
 msgid "Starting a collection, are we?"
 msgstr "Започваме колекция, нали?"
+
+#. Type: message
+#. Context: end return _("Starting…"), "•" end
+#: downloads_screen.lua:85 chapter_row.lua:24
+msgid "Starting…"
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в настройките за статистиката за четене. Име на настройка в настройките за подредбата и уиджетите на началната страница.
@@ -8048,6 +9080,18 @@ msgstr "Лента на състоянието"
 #: reader_settings.lua:1879
 msgid "Status bar items"
 msgstr "Елементи на лентата на състоянието"
+
+#. Type: format
+#. Context: if status then add_info(meta_line(_("Status: %s"):format(status)), line_gap) end
+#: detail_screen.lua:455
+msgid "Status: %s"
+msgstr ""
+
+#. Type: button
+#. Context: ok_text = _("Next chapter"), cancel_text = _("Stay"), ok_callback = function()
+#: reader_screen.lua:685 reader_screen.lua:702
+msgid "Stay"
+msgstr ""
 
 #. Type: description
 #. Context: Пояснение във формуляра за докладване на грешки.
@@ -8127,6 +9171,18 @@ msgstr "Изпращане на доклада…"
 msgid "Sunday"
 msgstr "Неделя"
 
+#. Type: title
+#. Context: dlg = InputDialog:new{ title = _("Suwayomi password"), description = _("The password is stored locally as plain text and is never logged."),
+#: manga_settings.lua:145
+msgid "Suwayomi password"
+msgstr ""
+
+#. Type: description
+#. Context: title = _("Server URL"), description = _("Suwayomi server address, e.g. https://suwayomi.example.com"), value = server.base_url,
+#: manga_settings.lua:325
+msgid "Suwayomi server address, e.g. https://suwayomi.example.com"
+msgstr ""
+
 #. Type: description
 #. Context: Пояснение в ръководството за първоначална настройка.
 #: quickstart_pages.lua:850
@@ -8144,6 +9200,12 @@ msgstr "Плъзнете нагоре от дъното, докато четет
 #: reader_tour.lua:22
 msgid "Swipe up to open the Page Browser"
 msgstr "Плъзнете нагоре, за да отворите браузъра на страниците"
+
+#. Type: message
+#. Context: local fit = (target_settings or state.settings).fit local ok_run, loaded, err = pcall(loading.run, _("Switching reader…"), function() return load_initial(state.client, state.server, chapter, {
+#: reader_screen.lua:1028
+msgid "Switching reader…"
+msgstr ""
 
 #. Type: button
 #. Context: Надпис върху бутон в браузъра за онлайн каталози с книги. Име на настройка в панела за бързи настройки. Име на настройка в настройките за бутоните на бързите настройки.
@@ -8222,6 +9284,18 @@ msgstr "Опашна люспа"
 #: quickstart_pages.lua:814
 msgid "Tap and hold any book or folder in your library to reveal details."
 msgstr "Докоснете и задръжте която и да е книга или папка в библиотеката си, за да видите подробности."
+
+#. Type: label
+#. Context: local hint = TextBoxWidget:new{ text = _("Tap to read offline · Hold to delete"), face = Font:getFace("smallinfofont", 14),
+#: downloads_screen.lua:318
+msgid "Tap to read offline · Hold to delete"
+msgstr ""
+
+#. Type: setting
+#. Context: { text = _("Test connection"), keep_menu_open = false,
+#: manga_settings.lua:598
+msgid "Test connection"
+msgstr ""
 
 #. Type: action
 #. Context: end rows[#rows + 1] = {{ text = _("Text"), callback = launch(function() local text_dialog, text_rows = nil, {}
@@ -8325,6 +9399,12 @@ msgstr "Следобедната отпадналост нямаше никак�
 msgid "The best interface is the one you forget is there.\nNow go get lost in a good book."
 msgstr "Най-добрият интерфейс е този, за чието съществуване забравяте.\nСега се потопете в една хубава книга."
 
+#. Type: message
+#. Context: message = errors.message(flush_err) .. "\n" .. _("The change will be synced later.") elseif flush_err then
+#: chapters_screen.lua:373
+msgid "The change will be synced later."
+msgstr ""
+
 #. Type: error
 #. Context: Съобщение за грешка в редактора на метаданни за книги.
 #: metadata_editor.lua:345 metadata_editor.lua:1105 metadata_editor.lua:1175
@@ -8342,6 +9422,18 @@ msgstr "Денят може да почака. Книгата не може."
 #: quickstart_pages.lua:938
 msgid "The default KOReader reader menu is inside the Aa icon."
 msgstr "Стандартното меню за четене на KOReader е в иконата Aa."
+
+#. Type: message
+#. Context: write_status(status_path, { state = "error", error = _("The download was interrupted."), })
+#: manager.lua:366 manager.lua:453 manager.lua:513
+msgid "The download was interrupted."
+msgstr ""
+
+#. Type: status
+#. Context: and (type(row.path) ~= "string" or lfs.attributes(row.path, "mode") ~= "file") then local message = _("The downloaded file is missing.") Store.set_error(row.chapter_id, message)
+#: manager.lua:451 manager.lua:516 manager.lua:577 manager.lua:632 downloads_screen.lua:190
+msgid "The downloaded file is missing."
+msgstr ""
 
 #. Type: message
 #. Context: _("Fresh off the last page. The book hangover is real."), _("The end. Now what are you supposed to do with your evenings?"), _("Finished. Did you read the acknowledgments, though? Be honest."),
@@ -8386,10 +9478,82 @@ msgid "The KOReader metadata override could not be saved."
 msgstr "Замяната на метаданните на KOReader не можа да бъде запазена."
 
 #. Type: message
+#. Context: elseif kind == "not_found" then return _("The manga server endpoint was not found — check the server URL.") elseif kind == "no_pages" then
+#: errors.lua:30
+msgid "The manga server endpoint was not found — check the server URL."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "not_found" then return _("The manga server endpoint was not found. Check the server URL.") elseif kind == "invalid_url" then
+#: manga_settings.lua:48
+msgid "The manga server endpoint was not found. Check the server URL."
+msgstr ""
+
+#. Type: message
+#. Context: if type(opts.server) ~= "table" or trim(opts.server.base_url) == "" then return nil, _("The manga server is not configured.") end
+#: manager.lua:599 manager.lua:636
+msgid "The manga server is not configured."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "rate_limited" then return _("The manga server is rate limiting requests — try again later.") elseif kind == "server" then
+#: errors.lua:14
+msgid "The manga server is rate limiting requests — try again later."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "rate_limited" then return _("The manga server is rate limiting requests. Try again later.") elseif kind == "server" then
+#: manga_settings.lua:39
+msgid "The manga server is rate limiting requests. Try again later."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "forbidden" then return _("The manga server refused the request.") elseif kind == "rate_limited" then
+#: errors.lua:12 manga_settings.lua:37
+msgid "The manga server refused the request."
+msgstr ""
+
+#. Type: message
+#. Context: return type(message) == "string" and message ~= "" and message or _("The manga server rejected the request.") elseif kind == "invalid_url" then
+#: errors.lua:26 manga_settings.lua:44
+msgid "The manga server rejected the request."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "server" then return _("The manga server reported an error.") elseif kind == "graphql" then
+#: errors.lua:16 manga_settings.lua:41
+msgid "The manga server reported an error."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "malformed" then return _("The manga server returned an unexpected response.") elseif kind == "unsupported" then
+#: errors.lua:36 manga_settings.lua:46
+msgid "The manga server returned an unexpected response."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "invalid_url" then return _("The manga server URL is invalid — check Manga settings.") elseif kind == "not_found" then
+#: errors.lua:28
+msgid "The manga server URL is invalid — check Manga settings."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "invalid_url" then return _("The manga server URL is invalid. Check the server URL in Manga settings.") end
+#: manga_settings.lua:50
+msgid "The manga server URL is invalid. Check the server URL in Manga settings."
+msgstr ""
+
+#. Type: message
 #. Context: _("You two were inseparable. People talked."), _("The other books know. They've made their peace."), _("It wasn't a phase. It was %1% of your reading year."),
 #: reading_wrapped.lua:109
 msgid "The other books know. They've made their peace."
 msgstr "Другите книги знаят. Примирили са се."
+
+#. Type: description
+#. Context: title = _("Suwayomi password"), description = _("The password is stored locally as plain text and is never logged."), input = MangaPassword.get(),
+#: manga_settings.lua:146
+msgid "The password is stored locally as plain text and is never logged."
+msgstr ""
 
 #. Type: description
 #. Context: Пояснение в ръководството за първоначална настройка.
@@ -8402,6 +9566,18 @@ msgstr "Мястото за всички ваши книги %1"
 #: reading_wrapped.lua:140
 msgid "The real world called. It went to voicemail."
 msgstr "Реалният свят се обади. Включи се гласова поща."
+
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/infomessage"):new{ text = _("The Suwayomi password could not be cleared."), })
+#: manga_settings.lua:371
+msgid "The Suwayomi password could not be cleared."
+msgstr ""
+
+#. Type: dialog
+#. Context: UIManager:show(require("ui/widget/infomessage"):new{ text = _("The Suwayomi password could not be saved."), })
+#: manga_settings.lua:168
+msgid "The Suwayomi password could not be saved."
+msgstr ""
 
 #. Type: message
 #. Context: if type(failure) == "number" then return T(_("The update server is unavailable (HTTP %1)."), failure) .. "\n" .. _("Try again later.") end
@@ -8494,6 +9670,12 @@ msgid "This change requires a restart to take effect."
 msgstr "Тази промяна изисква рестартиране, за да влезе в сила."
 
 #. Type: message
+#. Context: local meta = meta_from_opts(opts) if trim(meta.chapter_id) == "" then return nil, _("This chapter has no id.") end if state.active[meta.chapter_id] or state.pending_by_id[meta.chapter_id] then
+#: manager.lua:602 manager.lua:624 manager.lua:658
+msgid "This chapter has no id."
+msgstr ""
+
+#. Type: message
 #. Context: Съобщение в обиколката с обяснения за менютата.
 #: menu_tour.lua:12
 msgid "This does not disable ZenOS—it only shows or hides KOReader’s menus."
@@ -8510,6 +9692,18 @@ msgstr "Този EPUB файл не можа да бъде прочетен."
 #: metadata_editor.lua:31
 msgid "This file is no longer available."
 msgstr "Този файл вече не е наличен."
+
+#. Type: dialog
+#. Context: if #values == 0 then UIManager:show(InfoMessage:new{ text = _("This filter has no values.") }) return
+#: filter_screen.lua:191
+msgid "This filter has no values."
+msgstr ""
+
+#. Type: message
+#. Context: elseif kind == "unsupported" then return _("This image format is not supported by KOReader.") elseif kind == "storage" then
+#: errors.lua:38
+msgid "This image format is not supported by KOReader."
+msgstr ""
 
 #. Type: message
 #. Context: Съобщение в обиколката с обяснения за менютата.
@@ -8548,6 +9742,12 @@ msgid "This option is disabled when a home folder is the device storage root. Se
 msgstr "Тази настройка е изключена, когато началната папка е коренът на паметта на устройството. Първо задайте по-тесни папки с книги като начални папки."
 
 #. Type: message
+#. Context: elseif kind == "too_large" then return _("This page image is too large to display.") elseif kind == "malformed" then
+#: errors.lua:34
+msgid "This page image is too large to display."
+msgstr ""
+
+#. Type: message
 #. Context: local function run(ui) local unavailable = record.kind == "pin" and _("This pinned page is no longer available.") or _("This annotation is no longer available.")
 #: annotation_viewer.lua:106
 msgid "This pinned page is no longer available."
@@ -8558,6 +9758,30 @@ msgstr "Тази закачена страница вече не е наличн
 #: profiles.lua:108
 msgid "This reader profile is not compatible with the current document."
 msgstr "Тозият профил на читател не е съвместим с текущия документ."
+
+#. Type: message
+#. Context: if type(message) == "string" and message:lower():find("collection is empty", 1, true) then return _("This series is no longer available on the manga server.") end
+#: errors.lua:23
+msgid "This series is no longer available on the manga server."
+msgstr ""
+
+#. Type: dialog
+#. Context: if #state.filters_defs == 0 then UIManager:show(InfoMessage:new{ text = _("This source has no filters.") }) return
+#: browse_screen.lua:665
+msgid "This source has no filters."
+msgstr ""
+
+#. Type: dialog
+#. Context: if not filters_model.sort_info(state.filters_defs, state.filter_state) then UIManager:show(InfoMessage:new{ text = _("This source has no sort options.") }) return
+#: browse_screen.lua:687
+msgid "This source has no sort options."
+msgstr ""
+
+#. Type: message
+#. Context: if type(message) == "string" and message:lower():find("cloudflare bypass", 1, true) then return _("This source needs Cloudflare bypass on the Suwayomi server (enable FlareSolverr).") end
+#: errors.lua:20
+msgid "This source needs Cloudflare bypass on the Suwayomi server (enable FlareSolverr)."
+msgstr ""
 
 #. Type: label
 #. Context: Надпис на страницата със статистика за четенето.
@@ -8708,6 +9932,12 @@ msgstr "Заглавие"
 #: add_sort_title_natural.lua:31 collections.lua:269 context_menu_file_dialog.lua:1691 group_view.lua:683 group_view.lua:883
 msgid "Title natural"
 msgstr "Заглавие (естествено)"
+
+#. Type: message
+#. Context: input = state.query, input_hint = _("Title, author, …"), button_text = _("Search"),
+#: browse_screen.lua:643
+msgid "Title, author, …"
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в настройките за екрана след завършване на книга. Надпис в разделите за навигация и бутоните за бързи настройки. Възможност за избор в ръководството за първоначална настройка. Използва се и на други места в ZenOS.
@@ -9064,6 +10294,12 @@ msgid "Unread"
 msgstr "Непрочетени"
 
 #. Type: label
+#. Context: or (type(manga.title) == "string" and manga.title ~= "" and manga.title) or _("Untitled")
+#: detail_screen.lua:396
+msgid "Untitled"
+msgstr ""
+
+#. Type: label
 #. Context: { "LPgFwd", _("Page forward") }, { "LPgBack", _("Page back") }, { "Up", _("Up") }, { "Down", _("Down") }, { "Left", _("Left") }, { "Right", _("Right") }, { "Press", _("Press") }, { "Back", _("Back") }, { "Menu", _("Menu") },
 #: hid_keys.lua:15
 msgid "Up"
@@ -9238,6 +10474,12 @@ msgid "Updates"
 msgstr "Актуализации"
 
 #. Type: message
+#. Context: elseif state.push_enabled then local ok_run, flushed = pcall(loading.run, _("Updating read state…"), function() return { sync.flush(state.client) }
+#: chapters_screen.lua:363
+msgid "Updating read state…"
+msgstr ""
+
+#. Type: message
 #. Context: Съобщение в менюто за Bluetooth устройства и прозорците за сдвояване.
 #: bluetooth_switcher.lua:96
 msgid "Updating…"
@@ -9345,6 +10587,12 @@ msgstr "Използвано"
 msgid "Used per hour"
 msgstr "Използва се на час"
 
+#. Type: title
+#. Context: edit_text({ title = _("Username"), value = server.username,
+#: manga_settings.lua:337 manga_settings.lua:342
+msgid "Username"
+msgstr ""
+
 #. Type: setting
 #. Context: Име на настройка във формуляра за докладване на грешки.
 #: zen_bugreporter.lua:322
@@ -9398,6 +10646,18 @@ msgstr "Речник"
 #: buttons.lua:40
 msgid "Vocabulary builder"
 msgstr "Конструктор на речник"
+
+#. Type: label
+#. Context: [4] = _("Back"), [19] = _("Up"), [20] = _("Down"), [21] = _("Left"), [22] = _("Right"), [23] = _("OK"), [24] = _("Volume up"), [25] = _("Volume down"), [27] = _("Camera"), [82] = _("Menu"), [84] = _("Search"), [92] = _("Page up"), [93] =...
+#: hid_pads.lua:30
+msgid "Volume down"
+msgstr ""
+
+#. Type: label
+#. Context: [4] = _("Back"), [19] = _("Up"), [20] = _("Down"), [21] = _("Left"), [22] = _("Right"), [23] = _("OK"), [24] = _("Volume up"), [25] = _("Volume down"), [27] = _("Camera"), [82] = _("Menu"), [84] = _("Search"), [92] = _("Page up"), [93] =...
+#: hid_pads.lua:30
+msgid "Volume up"
+msgstr ""
 
 #. Type: setting
 #. Context: Име на настройка в настройките за външния вид на интерфейса.
@@ -9848,6 +11108,18 @@ msgstr "Z-Library"
 #: quick_settings.lua:987
 msgid "Zen"
 msgstr "Zen"
+
+#. Type: button
+#. Context: dismissable = false, ok_text = _("Zen Bluetooth"), cancel_text = _("HID Passthrough"),
+#: incompatible_plugins_check.lua:219
+msgid "Zen Bluetooth"
+msgstr ""
+
+#. Type: message
+#. Context: text = _("Kindle HID Passthrough is installed and conflicts with Bluetooth in ZenOS. Which one should handle your Bluetooth devices?") .. "\n\n" .. _("Zen Bluetooth uninstalls Kindle HID Passthrough and restarts the Kindle. Remotes and c...
+#: incompatible_plugins_check.lua:217
+msgid "Zen Bluetooth uninstalls Kindle HID Passthrough and restarts the Kindle. Remotes and controllers will need pairing again."
+msgstr ""
 
 #. Type: menu
 #. Context: Елемент от меню на екрана за четене.

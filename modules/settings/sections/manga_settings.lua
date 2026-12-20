@@ -6,6 +6,7 @@ local T = require("ffi/util").template
 local UIManager = require("ui/uimanager")
 local MangaPassword = require("config/manga_password")
 local ReaderOptions = require("modules/manga/reader_options")
+local MangaConfig = require("modules/manga/config")
 
 local M = {}
 
@@ -63,6 +64,7 @@ local function ensure_server(config)
         server.language = "en"
     end
     if type(server.show_nsfw) ~= "boolean" then server.show_nsfw = true end
+    if type(server.push_read_state) ~= "boolean" then server.push_read_state = true end
     return server
 end
 
@@ -81,6 +83,16 @@ local function ensure_downloads(config)
     return downloads
 end
 
+local function ensure_performance(config)
+    if type(config.manga) ~= "table" then config.manga = {} end
+    local normalized = MangaConfig.read(config)
+    config.manga.preload_pages = normalized.preload_pages
+    if type(config.manga.cache) ~= "table" then config.manga.cache = {} end
+    config.manga.cache.cover_max_mb = normalized.cover_max_mb
+    config.manga.cache.page_max_mb = normalized.page_max_mb
+    return config.manga
+end
+
 function M.build(ctx)
     ctx = ctx or {}
     local config = type(ctx.config) == "table" and ctx.config or {}
@@ -88,6 +100,7 @@ function M.build(ctx)
     local server = ensure_server(config)
     local reader = ensure_reader(config)
     local downloads = ensure_downloads(config)
+    local performance = ensure_performance(config)
 
     local function save(touchmenu_instance)
         if plugin then plugin:saveConfig() end
@@ -404,6 +417,14 @@ function M.build(ctx)
             end,
         },
         {
+            text = _("Push read state"),
+            checked_func = function() return server.push_read_state ~= false end,
+            callback = function(touchmenu_instance)
+                server.push_read_state = server.push_read_state == false
+                save(touchmenu_instance)
+            end,
+        },
+        {
             text_func = function()
                 return _("Reading mode") .. ": "
                     .. (reader.mode == "strip" and _("Long strip") or _("Paged"))
@@ -431,6 +452,82 @@ function M.build(ctx)
                 reader.auto_advance = not reader.auto_advance
                 save(touchmenu_instance)
             end,
+        },
+        {
+            text_func = function()
+                local value = performance.preload_pages
+                return _("Preload pages (paged)") .. ": "
+                    .. (value == 0 and _("Off") or T(_("%1 pages"), value))
+            end,
+            sub_item_table = (function()
+                local entries = {}
+                for _i, value in ipairs(MangaConfig.PRELOAD_CHOICES) do
+                    local count = value
+                    entries[#entries + 1] = {
+                        text = count == 0 and _("Off") or tostring(count),
+                        radio = true,
+                        checked_func = function() return performance.preload_pages == count end,
+                        callback = function(touchmenu_instance)
+                            performance.preload_pages = count
+                            save(touchmenu_instance)
+                        end,
+                    }
+                end
+                return entries
+            end)(),
+        },
+        {
+            text_func = function()
+                return _("Cover cache limit") .. ": "
+                    .. T(_("%1 MB"), tostring(performance.cache.cover_max_mb))
+            end,
+            sub_item_table = (function()
+                local entries = {}
+                for _i, value in ipairs(MangaConfig.COVER_MB_CHOICES) do
+                    local mb = value
+                    entries[#entries + 1] = {
+                        text = T(_("%1 MB"), tostring(mb)),
+                        radio = true,
+                        checked_func = function() return performance.cache.cover_max_mb == mb end,
+                        callback = function(touchmenu_instance)
+                            performance.cache.cover_max_mb = mb
+                            save(touchmenu_instance)
+                            local ok, covers = pcall(require, "modules/manga/cache/covers")
+                            if ok and type(covers) == "table" and type(covers.prune) == "function" then
+                                pcall(covers.prune, mb * 1024 * 1024)
+                            end
+                        end,
+                    }
+                end
+                return entries
+            end)(),
+        },
+        {
+            text_func = function()
+                return _("Page cache limit") .. ": "
+                    .. T(_("%1 MB"), tostring(performance.cache.page_max_mb))
+            end,
+            sub_item_table = (function()
+                local entries = {}
+                for _i, value in ipairs(MangaConfig.PAGE_MB_CHOICES) do
+                    local mb = value
+                    entries[#entries + 1] = {
+                        text = T(_("%1 MB"), tostring(mb)),
+                        radio = true,
+                        checked_func = function() return performance.cache.page_max_mb == mb end,
+                        callback = function(touchmenu_instance)
+                            performance.cache.page_max_mb = mb
+                            save(touchmenu_instance)
+                            local ok, pages = pcall(require, "modules/manga/cache/pages")
+                            if ok and type(pages) == "table"
+                                    and type(pages.prune_all) == "function" then
+                                pcall(pages.prune_all, nil, nil, mb * 1024 * 1024)
+                            end
+                        end,
+                    }
+                end
+                return entries
+            end)(),
         },
         {
             text_func = function()
@@ -470,6 +567,28 @@ function M.build(ctx)
                         UIManager:show(require("ui/widget/infomessage"):new{
                             text = removed > 0 and _("Page cache cleared.")
                                 or _("Page cache is already empty."),
+                        })
+                    end,
+                })
+            end,
+        },
+        {
+            text = _("Clear cover cache"),
+            keep_menu_open = true,
+            callback = function()
+                local ConfirmBox = require("ui/widget/confirmbox")
+                UIManager:show(ConfirmBox:new{
+                    text = _("Clear cached manga covers?"),
+                    ok_text = _("Clear"),
+                    ok_callback = function()
+                        local ok, covers = pcall(require, "modules/manga/cache/covers")
+                        local removed = 0
+                        if ok and type(covers) == "table" and type(covers.clear_all) == "function" then
+                            removed = covers.clear_all() or 0
+                        end
+                        UIManager:show(require("ui/widget/infomessage"):new{
+                            text = removed > 0 and _("Cover cache cleared.")
+                                or _("Cover cache is already empty."),
                         })
                     end,
                 })
