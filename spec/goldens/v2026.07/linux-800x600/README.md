@@ -19,7 +19,9 @@ review goldens from a host display with a different resolution or font stack.
 `spec/fixtures/library`. The Manga shots come from
 `spec/python/tests/test_emulator_manga_smoke.py`, which runs the real emulator
 against the deterministic local Suwayomi stub in
-`spec/python/mock_suwayomi.py`:
+`spec/python/mock_suwayomi.py`. The committed set is `fixture-library.png`,
+`fixture-reader.png`, and the five Manga shots below, generated from the pinned
+stable runtime:
 
 - `manga-sources.png` — source picker (Downloads row + Mock Source)
 - `manga-browse.png` — cover grid with the browse toolbar

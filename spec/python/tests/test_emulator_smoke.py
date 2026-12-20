@@ -591,6 +591,7 @@ def test_clean_emulator_renders_fixture_library_and_reader_goldens() -> None:
 }
 """,
             screen_size=(width, height),
+            env_overrides={"TZ": "UTC"},
         )
         try:
             wait_for_socket(socket_path)
