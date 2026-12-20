@@ -1,6 +1,6 @@
 # ZenOS Manga Tab — Implementation Plan
 
-**Status:** Approved — M0–M4 complete (server live-validated; Manga tab, browse + filters/sort/search, series detail, grouped chapter list, favorites library, read-state push and paged RTL reader implemented), M5 next
+**Status:** Approved — M0–M5 complete (server live-validated; Manga tab, browse + filters/sort/search, series detail, grouped chapter list, favorites library, read-state push, paged RTL reader, long-strip reader and per-series reader settings implemented), M6 next
 **Target:** Kindle Basic (11th gen, 2024) — 6", 1072×1448 e-ink, touch-only
 **Backend:** self-hosted Suwayomi-Server, reached over the LAN
 **Deliverable:** a new **Manga** navbar tab that opens an online manga browser with browse → search → detail → read → favorite → (later) download, modelled on Usagi
@@ -174,6 +174,14 @@ Fixtures: `spec/fixtures/suwayomi/{inputs.json,chapters_manga1.json,pages_chapte
 - `lastPageRead` is the current 0-based page; after reading to page 2/85 the server stored `lastPageRead: 1`, `isRead: false`; at the last page the reader sends `{isRead: true, lastPageRead: pageCount-1}` and the chapter becomes read. `lastReadAt` updates even when marking unread and is used to pick the newest in-progress chapter for Continue.
 - `fetchMangaAndChapters` now also requests `lastReadAt`; `lastReadAt` is a string in JSON and normalizes to epoch seconds.
 
+### 6.4 M5 live validation results (2026-12-20)
+
+- Atsumaru Ch. 1 ("The Former Pastor's Otherworldly Life") caches 18 long strips of 800×14749–15328 WebP; rendered at fit-width (1272 px) with native-row-aligned tiles. Screenshot vs source page: MAE 0.25 at display offset 3000 and 0.86 at page 1 offset 628.
+- Fast drags emit pan events then a `swipe` (no `pan_release`); slow drags emit pan then `pan_release`. Both paths update the scroll position, page/offset, and pending read-state queue.
+- Exact resume: closing at page 0 offset 3000 shows detail `Continue` (via the local position overlay), and reopening resumes at the same offset. `manga_reader_positions` stores exact offsets for non-favorites too.
+- Mode switch: paged page 2/18 → strip 2/18 and back to paged 2/18; LTR swaps tap zones; Fit page fits the tall image inside the screen; HUD Reset clears the per-series override and returns to paged defaults.
+- End of chapter: seeded last-page position; reaching the bottom shows `End of chapter` (Next chapter opens Ch. 2) or, with Auto-advance on, opens Ch. 2 directly.
+
 ## 7. Tab integration
 
 Defaults change (`config/defaults.lua`):
@@ -225,6 +233,8 @@ _M4 delivered:_ tap opens the reader at the in-progress version of the group (or
 
 _M4 delivered:_ paged RTL reader: fit-width pages with vertical panning for tall pages (very tall pages capped at 10 screens; M5 adds slicing), tap zones (left = next in RTL, right = previous, middle = HUD), HUD with series/chapter, `page / count`, Prev/Next chapter and Chapters, resume at the saved page, end-of-chapter Next/Stay prompt (or Close on the last chapter), per-page progress queued and flushed on close, and next-two-page disk prefetch. Long-strip continuous scrolling, the mode/direction settings and per-series overrides arrive with M5.
 
+_M5 delivered:_ long-strip continuous scrolling with native-row-aligned sliced rendering (fit-width, native page LRU + tile pruning, 16 MP native guard), exact display-offset resume stored locally for every chapter and shown as in-progress/Continue even on page 0, end-of-chapter prompt or auto-advance at the bottom, a HUD gear menu for per-series mode/direction/fit/auto-advance with Reset, global defaults in Zen Settings › Manga, and paged/horizontal mode switching that preserves the chapter and page. Fit mode is paged-only; strip is always fit-width.
+
 ### 8.6 Favorites library
 Local grid reusing library cover tiles: title, unread count badge, source badge, "continue" marker. Sort: recently read / recently added / title. Reachable from the source picker header.
 
@@ -232,6 +242,8 @@ _M3 delivered:_ 3-column grid (2 rows when they fit, else 1) with cover + title 
 
 ### 8.7 Settings (Zen Settings › Manga)
 Server URL, auth mode + user/password (+ "Test connection"), language preference, NSFW visibility, default reading mode/direction, preload count, cover cache size, page cache size, downloads folder (M6), push read state on/off, "clear caches".
+
+_M5 delivered:_ global defaults for reading mode, direction, Fit mode and auto-advance; per-series overrides live in the HUD gear menu. Preload count, cache sizes/clear and downloads folder remain for M6/M7.
 
 ## 9. Data model (`manga.sqlite3`, under the settings dir)
 
@@ -263,6 +275,15 @@ CREATE TABLE manga_progress (
 );
 CREATE TABLE manga_pending_push (      -- read-state queue, flushed when online
   chapter_id TEXT PRIMARY KEY, is_read INTEGER, page INTEGER, queued_at INTEGER
+);
+CREATE TABLE manga_reader_positions (  -- exact local resume position (M5)
+  chapter_id TEXT PRIMARY KEY, page INTEGER, offset INTEGER,
+  page_count INTEGER, at_end INTEGER, read_at INTEGER
+);
+CREATE TABLE manga_reader_settings (   -- per-series reader overrides (M5)
+  source_id TEXT NOT NULL, manga_id TEXT NOT NULL,
+  mode TEXT, direction TEXT, fit TEXT, auto_advance INTEGER,
+  updated_at INTEGER NOT NULL, PRIMARY KEY(source_id, manga_id)
 );
 CREATE TABLE manga_downloads (         -- M6
   chapter_id TEXT PRIMARY KEY, library_id INTEGER,
@@ -320,7 +341,7 @@ All new strings through `_()` / `N_()`, then `translation_utils.py` to update `l
 
 Ship M1–M4 as a usable preview ("read online, favorite locally"); M5–M6 complete the parity story.
 
-_Delivered 2026-12-20:_ M1–M4 are complete on `manga-tab` (see §6.1–§6.3 and the delivery notes under §8).
+_Delivered 2026-12-20:_ M1–M5 are complete on `manga-tab` (see §6.1–§6.4 and the delivery notes under §8). M6 (downloads → CBZ → library) is next.
 
 ## 15. Risks & mitigations
 

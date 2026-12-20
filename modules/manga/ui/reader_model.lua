@@ -10,6 +10,9 @@ local M = {}
 -- A single paged image is capped at ten screens tall so a webtoon-sized page
 -- cannot exhaust RAM; M5 adds sliced long-strip rendering.
 M.MAX_SCREEN_HEIGHTS = 10
+-- The server's lastReadAt can land a few seconds after our local save when a
+-- queued push flushes on close. On the same page, keep the exact local offset.
+M.POSITION_CLOCK_TOLERANCE = 60
 
 local function as_int(value)
     local number = tonumber(value)
@@ -35,20 +38,54 @@ end
 
 -- Fit-width dimensions, capped at MAX_SCREEN_HEIGHTS screens tall (the width
 -- shrinks only for those extreme pages). Returns nil for invalid sizes.
-function M.page_dimensions(orig_w, orig_h, max_w, max_h)
+-- In "page" fit mode the whole image fits inside the screen instead.
+function M.page_dimensions(orig_w, orig_h, max_w, max_h, fit)
     orig_w, orig_h = tonumber(orig_w) or 0, tonumber(orig_h) or 0
     max_w, max_h = tonumber(max_w) or 0, tonumber(max_h) or 0
     if orig_w <= 0 or orig_h <= 0 or max_w <= 0 or max_h <= 0 then return nil end
+    if fit == "page" then
+        local scale = math.min(max_w / orig_w, max_h / orig_h)
+        return math.max(1, math.floor(orig_w * scale + 0.5)),
+            math.max(1, math.floor(orig_h * scale + 0.5))
+    end
     local scale = max_w / orig_w
     local target_w = math.max(1, math.floor(orig_w * scale + 0.5))
     local target_h = math.max(1, math.floor(orig_h * scale + 0.5))
     local cap = max_h * M.MAX_SCREEN_HEIGHTS
     if target_h > cap then
-        local fit = cap / orig_h
-        target_w = math.max(1, math.floor(orig_w * fit + 0.5))
+        local width_scale = cap / orig_h
+        target_w = math.max(1, math.floor(orig_w * width_scale + 0.5))
         target_h = cap
     end
     return target_w, target_h
+end
+
+-- Exact position to open for a chapter: a read chapter restarts, a newer local
+-- position (long-strip offset included) wins over the server page, otherwise
+-- fall back to the server/pending resume page.
+function M.resume_position(chapter, page_count, position)
+    if type(chapter) ~= "table" or chapter.is_read then
+        return { page = 0, offset = 0, source = "restart" }
+    end
+    local pos_at = type(position) == "table" and as_int(position.read_at) or nil
+    local chapter_at = as_int(chapter.last_read_at) or 0
+    local count = page_count or chapter.page_count
+    local chapter_page = M.clamp_page(chapter.last_page_read, count)
+    local local_page = type(position) == "table" and M.clamp_page(position.page, count) or 0
+    local same_page = position ~= nil and local_page == chapter_page
+    if pos_at and pos_at > 0 and (pos_at >= chapter_at
+            or (same_page and pos_at >= chapter_at - M.POSITION_CLOCK_TOLERANCE)) then
+        return {
+            page = local_page,
+            offset = math.max(0, as_int(position.offset) or 0),
+            source = "position",
+        }
+    end
+    return {
+        page = M.resume_page(chapter, count),
+        offset = 0,
+        source = "chapter",
+    }
 end
 
 -- Groups in reading order (oldest chapter first).
@@ -59,7 +96,8 @@ end
 local function in_progress_version(group)
     local best, best_at
     for _i, chapter in ipairs(group.versions or {}) do
-        if not chapter.is_read and (as_int(chapter.last_page_read) or 0) > 0 then
+        if not chapter.is_read and ((as_int(chapter.last_page_read) or 0) > 0
+                or (as_int(chapter.last_read_offset) or 0) > 0) then
             local at = as_int(chapter.last_read_at) or 0
             if not best or at > best_at then
                 best, best_at = chapter, at

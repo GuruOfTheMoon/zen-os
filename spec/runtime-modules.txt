@@ -356,9 +356,11 @@ modules/manga/api/queries.lua|unit
 modules/manga/cache/covers.lua|unit
 modules/manga/cache/pages.lua|unit
 modules/manga/init.lua|integration
+modules/manga/reader_options.lua|unit
 modules/manga/store/db.lua|unit
 modules/manga/store/library.lua|unit
 modules/manga/store/progress.lua|unit
+modules/manga/store/reader_settings.lua|unit
 modules/manga/store/sources.lua|unit
 modules/manga/sync.lua|unit
 modules/manga/ui/browse_screen.lua|integration
@@ -373,9 +375,12 @@ modules/manga/ui/loading.lua|integration
 modules/manga/ui/paging.lua|unit
 modules/manga/ui/reader_model.lua|unit
 modules/manga/ui/reader_screen.lua|integration
+modules/manga/ui/reader_settings_screen.lua|integration
 modules/manga/ui/sort_screen.lua|integration
 modules/manga/ui/sources_model.lua|unit
 modules/manga/ui/sources_screen.lua|integration
+modules/manga/ui/strip_model.lua|unit
+modules/manga/ui/strip_view.lua|integration
 modules/manga/ui/widgets/chapter_row.lua|integration
 modules/manga/ui/widgets/cover_cell.lua|integration
 modules/settings/sections/manga_settings.lua|integration

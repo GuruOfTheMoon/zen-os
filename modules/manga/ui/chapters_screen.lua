@@ -119,6 +119,10 @@ local function apply_pending(list)
     if pushes and #pushes > 0 then
         chapters_model.apply_pending(list, pushes)
     end
+    local positions = Progress.positions_map()
+    if positions then
+        chapters_model.apply_positions(list, positions)
+    end
     return list
 end
 
@@ -224,10 +228,7 @@ local function show(opts, initial_chapters)
             chapter = target.chapter,
             on_close = function()
                 if state.closed then return end
-                local pushes = Progress.pending_pushes()
-                if pushes and #pushes > 0 then
-                    chapters_model.apply_pending(state.chapters, pushes)
-                end
+                apply_pending(state.chapters)
                 state.groups = chapters_model.groups(state.chapters, state.order)
                 render()
             end,
@@ -244,6 +245,8 @@ local function show(opts, initial_chapters)
         for _i, chapter in ipairs(group.versions) do
             chapter.is_read = is_read
             chapter.last_page_read = 0
+            chapter.last_read_offset = nil
+            pcall(Progress.clear_position, chapter.id)
             if state.library and state.library.id then
                 local ok_set, set_err = Progress.set(state.library.id, chapter.id,
                     0, chapter.page_count, is_read)

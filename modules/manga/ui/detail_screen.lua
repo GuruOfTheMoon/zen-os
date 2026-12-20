@@ -59,6 +59,20 @@ local function show_error_retry(err, retry, cancel)
     })
 end
 
+-- Pending read-state marks and exact local reader positions (including
+-- page-0 long-strip offsets) both win over the fetched server chapter list.
+local function apply_local_chapters(chapters)
+    local pushes = Progress.pending_pushes()
+    if pushes and #pushes > 0 then
+        chapters_model.apply_pending(chapters, pushes)
+    end
+    local positions = Progress.positions_map()
+    if positions then
+        chapters_model.apply_positions(chapters, positions)
+    end
+    return chapters
+end
+
 local function merge_source(detail, source)
     local merged = {}
     if type(source) == "table" then
@@ -179,10 +193,7 @@ function M.open(opts)
         if not response then return nil, request_err end
         local detail, chapters = models.detail_from_response(response)
         if not detail then return nil, { kind = "malformed" } end
-        local pushes = Progress.pending_pushes()
-        if pushes and #pushes > 0 then
-            chapters_model.apply_pending(chapters, pushes)
-        end
+        apply_local_chapters(chapters)
         local cover_path
         if detail.thumbnail_url ~= "" then
             cover_path = Covers.get(client, server, detail.thumbnail_url)
@@ -306,10 +317,7 @@ function M.open(opts)
 
     local function refresh_read_target()
         if state.closed then return end
-        local pushes = Progress.pending_pushes()
-        if pushes and #pushes > 0 then
-            chapters_model.apply_pending(state.chapters, pushes)
-        end
+        apply_local_chapters(state.chapters)
         state.read_target = reader_model.continue_target(state.chapters)
         update_read_button()
         UIManager:setDirty(screen, "ui")

@@ -102,6 +102,19 @@ describe("manga reader model", function()
         assert.are.equal("10", mixed_target.chapter.id)
         assert.are.equal(6, mixed_target.page)
         assert.is_true(mixed_target.in_progress)
+
+        -- A page-0 long-strip offset still marks the group as in progress.
+        local offset_target = rm.group_target({
+            primary = { id = "20", is_read = false, last_page_read = 0,
+                last_read_offset = 3200, last_read_at = 100 },
+            versions = {
+                { id = "20", is_read = false, last_page_read = 0,
+                    last_read_offset = 3200, last_read_at = 100 },
+            },
+            read = false,
+        })
+        assert.are.equal("20", offset_target.chapter.id)
+        assert.is_true(offset_target.in_progress)
     end)
 
     it("falls back to the first chapter when everything is read", function()
@@ -142,9 +155,61 @@ describe("manga reader model", function()
         assert.are.equal(13960, tall_h)
         assert.are.equal(1205, tall_w)
 
+        -- Fit-page shrinks the whole image inside the screen; tall pages
+        -- become narrow instead of being capped.
+        local page_w, page_h = rm.page_dimensions(940, 1843, 1272, 1396, "page")
+        assert.are.equal(712, page_w)
+        assert.are.equal(1396, page_h)
+        local tall_page_w, tall_page_h = rm.page_dimensions(800, 9271, 1272, 1396, "page")
+        assert.are.equal(120, tall_page_w)
+        assert.are.equal(1396, tall_page_h)
+        local short_page_w, short_page_h = rm.page_dimensions(100, 50, 1272, 1396, "page")
+        assert.are.equal(1272, short_page_w)
+        assert.are.equal(636, short_page_h)
+
         assert.is_nil(rm.page_dimensions(0, 100, 1272, 1396))
         assert.is_nil(rm.page_dimensions(100, 100, 0, 1396))
         assert.is_nil(rm.page_dimensions(nil, nil, nil, nil))
+    end)
+
+    it("resumes from a newer exact local position when available", function()
+        local chapter = { is_read = false, last_page_read = 2, last_read_at = 100 }
+
+        local pos = rm.resume_position(chapter, 10, { page = 4, offset = 730, read_at = 200 })
+        assert.are.same({ page = 4, offset = 730, source = "position" }, pos)
+
+        -- Equal timestamps still use the local offset (same-second saves).
+        pos = rm.resume_position(chapter, 10, { page = 5, offset = 12, read_at = 100 })
+        assert.are.same({ page = 5, offset = 12, source = "position" }, pos)
+
+        -- Older local positions lose to newer server/pending progress.
+        pos = rm.resume_position(chapter, 10, { page = 8, offset = 999, read_at = 50 })
+        assert.are.same({ page = 2, offset = 0, source = "chapter" }, pos)
+
+        -- A push flushed on close can make server lastReadAt a few seconds
+        -- newer; on the same page the exact local offset still wins.
+        pos = rm.resume_position(chapter, 10, { page = 2, offset = 500, read_at = 60 })
+        assert.are.same({ page = 2, offset = 500, source = "position" }, pos)
+        pos = rm.resume_position(chapter, 10,
+            { page = 2, offset = 500, read_at = 100 - rm.POSITION_CLOCK_TOLERANCE - 1 })
+        assert.are.same({ page = 2, offset = 0, source = "chapter" }, pos)
+        -- A different page older than the server is still stale.
+        pos = rm.resume_position(chapter, 10, { page = 3, offset = 500, read_at = 90 })
+        assert.are.same({ page = 2, offset = 0, source = "chapter" }, pos)
+
+        -- Positions are clamped to the chapter.
+        pos = rm.resume_position(chapter, 10, { page = 99, offset = -4, read_at = 200 })
+        assert.are.same({ page = 9, offset = 0, source = "position" }, pos)
+
+        -- Read chapters always restart, even with a saved position.
+        pos = rm.resume_position({ is_read = true, last_read_at = 100 }, 10,
+            { page = 4, offset = 730, read_at = 200 })
+        assert.are.same({ page = 0, offset = 0, source = "restart" }, pos)
+
+        pos = rm.resume_position(chapter, 10, nil)
+        assert.are.same({ page = 2, offset = 0, source = "chapter" }, pos)
+        assert.are.same({ page = 0, offset = 0, source = "restart" },
+            rm.resume_position(nil, 10, nil))
     end)
 
     it("marks read on the last page and keeps read state sticky", function()

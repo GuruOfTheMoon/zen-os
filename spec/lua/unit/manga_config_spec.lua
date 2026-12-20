@@ -259,7 +259,9 @@ describe("manga config migration", function()
             show_nsfw = true,
             push_read_state = true,
         }, config.manga.server)
-        assert.are.same({ mode = "paged", direction = "rtl" }, config.manga.reader)
+        assert.are.same({
+            mode = "paged", direction = "rtl", fit = "width", auto_advance = false,
+        }, config.manga.reader)
     end)
 end)
 
@@ -460,7 +462,7 @@ describe("manga settings", function()
 
     it("saves server URL and username through input dialogs", function()
         local items = Settings.build{ config = config, plugin = plugin }
-        assert.are.equal(8, #items)
+        assert.are.equal(12, #items)
 
         local url_item = find_by_text(items, "Server URL")
         assert.are.equal("Server URL: https://suwayomi.example.com", url_item.text_func())
@@ -563,6 +565,42 @@ describe("manga settings", function()
         nsfw_item.callback()
         assert.is_true(config.manga.server.show_nsfw)
         assert.are.equal(5, saves)
+    end)
+
+    it("saves global reader preferences and fills missing defaults", function()
+        config.manga.reader = nil
+        local items = Settings.build{ config = config, plugin = plugin }
+        assert.are.same({
+            mode = "paged", direction = "rtl", fit = "width", auto_advance = false,
+        }, config.manga.reader)
+
+        local mode_item = find_by_text(items, "Reading mode")
+        assert.are.equal("Reading mode: Paged", mode_item.text_func())
+        local strip_item = find_sub_item(mode_item.sub_item_table, "Long strip")
+        assert.is_false(strip_item.checked_func())
+        strip_item.callback()
+        assert.are.equal("strip", config.manga.reader.mode)
+        assert.is_true(strip_item.checked_func())
+        assert.are.equal("Reading mode: Long strip", mode_item.text_func())
+        assert.are.equal(1, saves)
+
+        local direction_item = find_by_text(items, "Reading direction")
+        assert.are.equal("Reading direction: Right to left", direction_item.text_func())
+        find_sub_item(direction_item.sub_item_table, "Left to right").callback()
+        assert.are.equal("ltr", config.manga.reader.direction)
+        assert.are.equal("Reading direction: Left to right", direction_item.text_func())
+
+        local fit_item = find_by_text(items, "Fit mode")
+        assert.are.equal("Fit mode: Fit width", fit_item.text_func())
+        find_sub_item(fit_item.sub_item_table, "Fit page").callback()
+        assert.are.equal("page", config.manga.reader.fit)
+        assert.are.equal("Fit mode: Fit page", fit_item.text_func())
+
+        local auto_item = find_by_text(items, "Auto-advance chapters")
+        assert.is_false(auto_item.checked_func())
+        auto_item.callback()
+        assert.is_true(config.manga.reader.auto_advance)
+        assert.are.equal(4, saves)
     end)
 
     it("shows the server version on a successful connection test", function()

@@ -90,6 +90,8 @@ local defaults = {
         reader = {
             mode = "paged",
             direction = "rtl",
+            fit = "width",
+            auto_advance = false,
         },
     },
     kindle = {

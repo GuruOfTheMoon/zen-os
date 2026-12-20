@@ -86,8 +86,16 @@ end
 function M.marker(chapter)
     if type(chapter) ~= "table" then return "" end
     if chapter.is_read then return "✓" end
-    if (as_int(chapter.last_page_read) or 0) > 0 then return "•" end
+    if (as_int(chapter.last_page_read) or 0) > 0
+            or (as_int(chapter.last_read_offset) or 0) > 0 then
+        return "•"
+    end
     return ""
+end
+
+local function has_progress(chapter)
+    return (as_int(chapter.last_page_read) or 0) > 0
+        or (as_int(chapter.last_read_offset) or 0) > 0
 end
 
 local function is_official(chapter)
@@ -146,7 +154,7 @@ function M.groups(chapters, order)
         for _j, chapter in ipairs(group.versions) do
             if chapter.is_read then
                 any_read = true
-            elseif (as_int(chapter.last_page_read) or 0) > 0 then
+            elseif has_progress(chapter) then
                 any_progress = true
             end
         end
@@ -176,6 +184,38 @@ function M.groups(chapters, order)
         return tostring(a.key) < tostring(b.key)
     end)
     return groups
+end
+
+-- Overlays exact local reader positions on server/pending chapter state.
+-- Positions within the clock tolerance of the same page still win (the push
+-- flushed on close can make server lastReadAt a few seconds newer). Read
+-- chapters keep their read state and are not turned back into in-progress.
+function M.apply_positions(chapters, positions, tolerance)
+    if type(chapters) ~= "table" or type(positions) ~= "table" then return 0 end
+    local zoom = as_int(tolerance) or 60
+    local applied = 0
+    for _i, chapter in ipairs(chapters) do
+        if type(chapter) == "table" then
+            chapter.last_read_offset = nil
+        end
+        local pos = type(chapter) == "table" and chapter.id ~= nil
+            and positions[tostring(chapter.id)] or nil
+        if type(chapter) == "table" and not chapter.is_read and type(pos) == "table" then
+            local pos_at = as_int(pos.read_at) or 0
+            local chapter_at = as_int(chapter.last_read_at) or 0
+            local page = as_int(pos.page) or 0
+            local current_page = as_int(chapter.last_page_read) or 0
+            local same_page = page == current_page
+            if pos_at > 0 and (pos_at >= chapter_at
+                    or (same_page and pos_at >= chapter_at - zoom)) then
+                chapter.last_page_read = page
+                chapter.last_read_offset = math.max(0, as_int(pos.offset) or 0)
+                if pos_at > chapter_at then chapter.last_read_at = pos_at end
+                applied = applied + 1
+            end
+        end
+    end
+    return applied
 end
 
 -- Applies queued read-state changes on top of server chapters so unsynced

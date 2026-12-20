@@ -47,6 +47,26 @@ CREATE TABLE IF NOT EXISTS manga_pending_push (
     queued_at INTEGER
 );
 
+CREATE TABLE IF NOT EXISTS manga_reader_positions (
+    chapter_id TEXT PRIMARY KEY,
+    page INTEGER NOT NULL DEFAULT 0,
+    offset INTEGER NOT NULL DEFAULT 0,
+    page_count INTEGER,
+    at_end INTEGER NOT NULL DEFAULT 0,
+    read_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS manga_reader_settings (
+    source_id TEXT NOT NULL,
+    manga_id TEXT NOT NULL,
+    mode TEXT,
+    direction TEXT,
+    fit TEXT,
+    auto_advance INTEGER,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (source_id, manga_id)
+);
+
 CREATE TABLE IF NOT EXISTS manga_downloads (
     chapter_id TEXT PRIMARY KEY,
     library_id INTEGER,

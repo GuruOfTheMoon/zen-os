@@ -10,13 +10,14 @@ describe("manga store", function()
         "modules/manga/store/sources",
         "modules/manga/store/library",
         "modules/manga/store/progress",
+        "modules/manga/store/reader_settings",
         "modules/manga/sync",
     }
 
     local test_dir, db_path
     local original_storage, original_logger
     local warnings
-    local db, sources, library, progress, sync
+    local db, sources, library, progress, reader_settings, sync
 
     local function remove_tree(directory)
         for name in lfs.dir(directory) do
@@ -37,7 +38,8 @@ describe("manga store", function()
         sources = require(STORE_MODULES[2])
         library = require(STORE_MODULES[3])
         progress = require(STORE_MODULES[4])
-        sync = require(STORE_MODULES[5])
+        reader_settings = require(STORE_MODULES[5])
+        sync = require(STORE_MODULES[6])
     end
 
     local function mock_client(handler)
@@ -137,6 +139,13 @@ describe("manga store", function()
                 "library_id", "chapter_id", "page", "page_count", "completed", "read_at",
             },
             manga_pending_push = { "chapter_id", "is_read", "page", "queued_at" },
+            manga_reader_positions = {
+                "chapter_id", "page", "offset", "page_count", "at_end", "read_at",
+            },
+            manga_reader_settings = {
+                "source_id", "manga_id", "mode", "direction", "fit",
+                "auto_advance", "updated_at",
+            },
             manga_downloads = {
                 "chapter_id", "library_id", "state", "percent", "path", "bytes",
                 "error", "updated_at",
@@ -173,6 +182,18 @@ describe("manga store", function()
         assert.are.equal("TEXT", push_types.chapter_id)
         assert.are.equal("INTEGER", push_types.is_read)
         assert.are.equal("INTEGER", push_types.queued_at)
+        local position_types = types_of(conn, "manga_reader_positions")
+        assert.are.equal("TEXT", position_types.chapter_id)
+        assert.are.equal("INTEGER", position_types.page)
+        assert.are.equal("INTEGER", position_types.offset)
+        assert.are.equal("INTEGER", position_types.at_end)
+        assert.are.equal("INTEGER", position_types.read_at)
+        local settings_types = types_of(conn, "manga_reader_settings")
+        assert.are.equal("TEXT", settings_types.source_id)
+        assert.are.equal("TEXT", settings_types.manga_id)
+        assert.are.equal("TEXT", settings_types.mode)
+        assert.are.equal("INTEGER", settings_types.auto_advance)
+        assert.are.equal("INTEGER", settings_types.updated_at)
         local download_types = types_of(conn, "manga_downloads")
         assert.are.equal("TEXT", download_types.chapter_id)
         assert.are.equal("INTEGER", download_types.bytes)
@@ -586,6 +607,124 @@ WHERE source_id = ?
         assert.is_nil(ok)
         assert.matches("invalid chapter id", set_err)
         assert.are.same({}, progress.pending_pushes())
+    end)
+
+    it("stores exact reader positions independently of favorites", function()
+        local before = os.time()
+        assert.is_true(progress.set_position("ch1", 3, 450, 10, false))
+        local after = os.time()
+        local row = progress.get_position("ch1")
+        assert.are.equal("ch1", row.chapter_id)
+        assert.are.equal(3, row.page)
+        assert.are.equal(450, row.offset)
+        assert.are.equal(10, row.page_count)
+        assert.is_false(row.at_end)
+        assert.is_true(row.read_at >= before and row.read_at <= after)
+
+        assert.is_true(progress.set_position("ch1", 9, 1200, 10, true))
+        row = progress.get_position("ch1")
+        assert.are.equal(9, row.page)
+        assert.are.equal(1200, row.offset)
+        assert.is_true(row.at_end)
+
+        -- Page indexes are clamped to a known page count; negatives become 0.
+        assert.is_true(progress.set_position("ch2", 99, -5, 10, 0))
+        row = progress.get_position("ch2")
+        assert.are.equal(9, row.page)
+        assert.are.equal(0, row.offset)
+        assert.is_false(row.at_end)
+        assert.is_true(progress.set_position("ch3", nil, nil, -1, nil))
+        row = progress.get_position("ch3")
+        assert.are.equal(0, row.page)
+        assert.are.equal(0, row.offset)
+        assert.is_nil(row.page_count)
+
+        local positions = progress.positions_map()
+        assert.are.equal(9, positions["ch1"].page)
+        assert.are.equal(1200, positions["ch1"].offset)
+        assert.are.equal(9, positions["ch2"].page)
+        assert.are.equal(0, positions["ch3"].page)
+        assert.is_nil(positions["missing"])
+
+        assert.is_nil(progress.get_position("missing"))
+        assert.is_true(progress.clear_position("ch1"))
+        assert.is_true(progress.clear_position("missing"))
+        assert.is_nil(progress.get_position("ch1"))
+        assert.is_nil(progress.positions_map()["ch1"])
+
+        local ok, err = progress.get_position(nil)
+        assert.is_nil(ok)
+        assert.matches("invalid chapter id", err)
+        ok, err = progress.set_position(nil, 1, 0)
+        assert.is_nil(ok)
+        assert.matches("invalid chapter id", err)
+        ok, err = progress.set_position("ch4", "bad", 0)
+        assert.is_nil(ok)
+        assert.matches("invalid page", err)
+        ok, err = progress.set_position("ch4", 0, "bad")
+        assert.is_nil(ok)
+        assert.matches("invalid offset", err)
+        ok, err = progress.clear_position(nil)
+        assert.is_nil(ok)
+        assert.matches("invalid chapter id", err)
+    end)
+
+    it("resolves per-series reader settings against defaults", function()
+        local defaults = {
+            mode = "paged", direction = "rtl", fit = "width", auto_advance = false,
+        }
+        local settings, custom, err = reader_settings.resolve("s1", "m1", defaults)
+        assert.is_nil(err)
+        assert.is_false(custom)
+        assert.are.same(defaults, settings)
+
+        assert.is_true(reader_settings.save("s1", "m1", {
+            mode = "strip", direction = "ltr", fit = "page", auto_advance = true,
+        }))
+        local stored = reader_settings.get("s1", "m1")
+        assert.are.equal("strip", stored.mode)
+        assert.are.equal("ltr", stored.direction)
+        assert.are.equal("page", stored.fit)
+        assert.is_true(stored.auto_advance)
+        assert.is_true(stored.updated_at > 0)
+        settings, custom, err = reader_settings.resolve("s1", "m1", defaults)
+        assert.is_nil(err)
+        assert.is_true(custom)
+        assert.are.same({
+            mode = "strip", direction = "ltr", fit = "page", auto_advance = true,
+        }, settings)
+
+        -- Saving normalizes invalid values back to defaults.
+        assert.is_true(reader_settings.save("s2", "m2", {
+            mode = "bogus", direction = "up", fit = "huge", auto_advance = "maybe",
+        }))
+        local normalized = reader_settings.get("s2", "m2")
+        assert.are.same({
+            mode = "paged", direction = "rtl", fit = "width", auto_advance = false,
+        }, {
+            mode = normalized.mode, direction = normalized.direction,
+            fit = normalized.fit, auto_advance = normalized.auto_advance,
+        })
+
+        -- A missing row means defaults; clearing restores that.
+        assert.is_true(reader_settings.clear("s1", "m1"))
+        assert.is_true(reader_settings.clear("s1", "m1"))
+        assert.is_nil(reader_settings.get("s1", "m1"))
+        settings, custom, err = reader_settings.resolve("s1", "m1", defaults)
+        assert.is_nil(err)
+        assert.is_false(custom)
+        assert.are.same(defaults, settings)
+
+        local bad, bad_err = reader_settings.get(nil, "m1")
+        assert.is_nil(bad)
+        assert.matches("required", bad_err)
+        bad, bad_err = reader_settings.save("s1", "", defaults)
+        assert.is_nil(bad)
+        assert.matches("required", bad_err)
+        local fallback, is_custom, resolve_err = reader_settings.resolve("", "m1", defaults)
+        assert.is_false(is_custom)
+        assert.matches("required", resolve_err)
+        assert.are.same(defaults, fallback)
     end)
 
     it("queues read-state pushes oldest first and clears them", function()

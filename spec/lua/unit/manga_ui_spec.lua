@@ -83,6 +83,8 @@ describe("manga UI helpers", function()
             errors.message({ kind = "not_found" }))
         assert.are.equal("No pages found for this chapter.",
             errors.message({ kind = "no_pages" }))
+        assert.are.equal("This page image is too large to display.",
+            errors.message({ kind = "too_large" }))
     end)
 
     it("loads the Manga entry through the plain require path", function()

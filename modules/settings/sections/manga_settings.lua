@@ -5,6 +5,7 @@ local _ = require("gettext")
 local T = require("ffi/util").template
 local UIManager = require("ui/uimanager")
 local MangaPassword = require("config/manga_password")
+local ReaderOptions = require("modules/manga/reader_options")
 
 local M = {}
 
@@ -65,11 +66,19 @@ local function ensure_server(config)
     return server
 end
 
+local function ensure_reader(config)
+    if type(config.manga) ~= "table" then config.manga = {} end
+    local reader = ReaderOptions.from_config(config)
+    config.manga.reader = reader
+    return reader
+end
+
 function M.build(ctx)
     ctx = ctx or {}
     local config = type(ctx.config) == "table" and ctx.config or {}
     local plugin = ctx.plugin
     local server = ensure_server(config)
+    local reader = ensure_reader(config)
 
     local function save(touchmenu_instance)
         if plugin then plugin:saveConfig() end
@@ -220,6 +229,67 @@ function M.build(ctx)
         return entries
     end)()
 
+    local mode_items = {
+        {
+            text = _("Paged"),
+            radio = true,
+            checked_func = function() return reader.mode == "paged" end,
+            callback = function(touchmenu_instance)
+                reader.mode = "paged"
+                save(touchmenu_instance)
+            end,
+        },
+        {
+            text = _("Long strip"),
+            radio = true,
+            checked_func = function() return reader.mode == "strip" end,
+            callback = function(touchmenu_instance)
+                reader.mode = "strip"
+                save(touchmenu_instance)
+            end,
+        },
+    }
+    local direction_items = {
+        {
+            text = _("Right to left"),
+            radio = true,
+            checked_func = function() return reader.direction == "rtl" end,
+            callback = function(touchmenu_instance)
+                reader.direction = "rtl"
+                save(touchmenu_instance)
+            end,
+        },
+        {
+            text = _("Left to right"),
+            radio = true,
+            checked_func = function() return reader.direction == "ltr" end,
+            callback = function(touchmenu_instance)
+                reader.direction = "ltr"
+                save(touchmenu_instance)
+            end,
+        },
+    }
+    local fit_items = {
+        {
+            text = _("Fit width"),
+            radio = true,
+            checked_func = function() return reader.fit == "width" end,
+            callback = function(touchmenu_instance)
+                reader.fit = "width"
+                save(touchmenu_instance)
+            end,
+        },
+        {
+            text = _("Fit page"),
+            radio = true,
+            checked_func = function() return reader.fit == "page" end,
+            callback = function(touchmenu_instance)
+                reader.fit = "page"
+                save(touchmenu_instance)
+            end,
+        },
+    }
+
     local items = {
         {
             text_func = function()
@@ -321,6 +391,35 @@ function M.build(ctx)
             checked_func = function() return server.show_nsfw ~= false end,
             callback = function(touchmenu_instance)
                 server.show_nsfw = server.show_nsfw == false
+                save(touchmenu_instance)
+            end,
+        },
+        {
+            text_func = function()
+                return _("Reading mode") .. ": "
+                    .. (reader.mode == "strip" and _("Long strip") or _("Paged"))
+            end,
+            sub_item_table = mode_items,
+        },
+        {
+            text_func = function()
+                return _("Reading direction") .. ": "
+                    .. (reader.direction == "ltr" and _("Left to right") or _("Right to left"))
+            end,
+            sub_item_table = direction_items,
+        },
+        {
+            text_func = function()
+                return _("Fit mode") .. ": "
+                    .. (reader.fit == "page" and _("Fit page") or _("Fit width"))
+            end,
+            sub_item_table = fit_items,
+        },
+        {
+            text = _("Auto-advance chapters"),
+            checked_func = function() return reader.auto_advance == true end,
+            callback = function(touchmenu_instance)
+                reader.auto_advance = not reader.auto_advance
                 save(touchmenu_instance)
             end,
         },

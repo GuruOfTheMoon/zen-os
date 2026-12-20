@@ -170,4 +170,109 @@ function M.clear_push(chapter_id)
     return true
 end
 
+-- Exact reader position for any chapter (favorite or not). `offset` is the
+-- within-page scroll position in display pixels for long-strip mode; paged
+-- readers store 0. `at_end` records that the chapter bottom was reached.
+function M.set_position(chapter_id, page, offset, page_count, at_end)
+    local cid = as_id(chapter_id)
+    if not cid then return nil, "invalid chapter id" end
+    local page_value = as_int(page)
+    if page == nil then
+        page_value = 0
+    elseif not page_value then
+        return nil, "invalid page"
+    elseif page_value < 0 then
+        page_value = 0
+    end
+    local offset_value = as_int(offset)
+    if offset == nil then
+        offset_value = 0
+    elseif not offset_value then
+        return nil, "invalid offset"
+    elseif offset_value < 0 then
+        offset_value = 0
+    end
+    local page_count_value = as_int(page_count)
+    if page_count_value and page_count_value < 0 then page_count_value = nil end
+    if page_count_value and page_count_value > 0 and page_value > page_count_value - 1 then
+        page_value = page_count_value - 1
+    end
+    local ok, err = db.withDB(function(conn)
+        return db.run(conn, [[
+INSERT INTO manga_reader_positions
+    (chapter_id, page, offset, page_count, at_end, read_at)
+VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT(chapter_id) DO UPDATE SET
+    page = excluded.page,
+    offset = excluded.offset,
+    page_count = excluded.page_count,
+    at_end = excluded.at_end,
+    read_at = excluded.read_at
+]], cid, page_value, offset_value, page_count_value,
+            as_flag(at_end) or 0, os.time())
+    end)
+    if not ok then return nil, err end
+    return true
+end
+
+-- Returns the saved exact position for a chapter, or nil when none exists.
+function M.get_position(chapter_id)
+    local cid = as_id(chapter_id)
+    if not cid then return nil, "invalid chapter id" end
+    local rows, err = db.withDB(function(conn)
+        return db.query(conn, [[
+SELECT chapter_id, page, offset, page_count, at_end, read_at
+FROM manga_reader_positions
+WHERE chapter_id = ? LIMIT 1
+]], cid)
+    end)
+    if not rows then return nil, err end
+    if #rows == 0 then return nil end
+    local row = rows[1]
+    return {
+        chapter_id = row.chapter_id,
+        page = row.page or 0,
+        offset = row.offset or 0,
+        page_count = row.page_count,
+        at_end = row.at_end == 1,
+        read_at = row.read_at,
+    }
+end
+
+-- Returns every saved position keyed by chapter id, for screens that need to
+-- overlay local in-progress state (including page-0 long-strip offsets) onto
+-- server chapter lists in one query.
+function M.positions_map()
+    local rows, err = db.withDB(function(conn)
+        return db.query(conn, [[
+SELECT chapter_id, page, offset, page_count, at_end, read_at
+FROM manga_reader_positions
+]])
+    end)
+    if not rows then return nil, err end
+    local map = {}
+    for _i, row in ipairs(rows) do
+        map[tostring(row.chapter_id)] = {
+            chapter_id = row.chapter_id,
+            page = row.page or 0,
+            offset = row.offset or 0,
+            page_count = row.page_count,
+            at_end = row.at_end == 1,
+            read_at = row.read_at,
+        }
+    end
+    return map
+end
+
+function M.clear_position(chapter_id)
+    local cid = as_id(chapter_id)
+    if not cid then return nil, "invalid chapter id" end
+    local ok, err = db.withDB(function(conn)
+        return db.run(conn,
+            "DELETE FROM manga_reader_positions WHERE chapter_id = ?", cid)
+    end)
+    if not ok then return nil, err end
+    return true
+end
+
 return M

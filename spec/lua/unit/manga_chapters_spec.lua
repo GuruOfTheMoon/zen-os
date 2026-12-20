@@ -145,6 +145,8 @@ describe("manga chapters model", function()
         assert.are.equal("•", in_progress.marker)
         assert.are.equal("✓", m.marker({ is_read = true }))
         assert.are.equal("", m.marker({ is_read = false, last_page_read = 0 }))
+        assert.are.equal("•", m.marker({ is_read = false, last_page_read = 0,
+            last_read_offset = 300 }))
         assert.are.equal(0, m.apply_pending(chapters, { { chapter_id = "nope" } }))
     end)
 
@@ -200,5 +202,47 @@ describe("manga chapters model", function()
         })
         assert.are.equal(50, chapters[2].last_read_at)
         assert.are.equal(7, chapters[2].last_page_read)
+    end)
+
+    it("overlays exact long-strip positions and tolerates a flushed push", function()
+        local chapters = {
+            { id = "1", chapter_number = 1, is_read = false, last_page_read = 0,
+                last_read_at = 100 },
+            { id = "2", chapter_number = 2, is_read = false, last_page_read = 2,
+                last_read_at = 100 },
+            { id = "3", chapter_number = 3, is_read = false, last_page_read = 0,
+                last_read_at = 100 },
+            { id = "4", chapter_number = 4, is_read = true, last_page_read = 0,
+                last_read_at = 100 },
+        }
+        local applied = m.apply_positions(chapters, {
+            ["1"] = { page = 0, offset = 3000, read_at = 100 },
+            -- 60s tolerance: same page, server timestamp slightly newer.
+            ["2"] = { page = 2, offset = 500, read_at = 60 },
+            -- Older and on a different page: stale.
+            ["3"] = { page = 1, offset = 900, read_at = 50 },
+            -- Read chapters never turn back into in-progress.
+            ["4"] = { page = 0, offset = 700, read_at = 200 },
+        })
+        assert.are.equal(2, applied)
+        assert.are.equal(3000, chapters[1].last_read_offset)
+        assert.are.equal(0, chapters[1].last_page_read)
+        assert.are.equal(500, chapters[2].last_read_offset)
+        assert.is_nil(chapters[3].last_read_offset)
+        assert.is_nil(chapters[4].last_read_offset)
+
+        local groups = m.groups(chapters, "oldest")
+        assert.are.equal("•", m.marker(chapters[1]))
+        -- Chapter 1's page-0 offset is enough to make the group in progress.
+        local group_1 = groups[1]
+        assert.are.equal("1", group_1.primary.id)
+        assert.is_true(group_1.in_progress)
+        assert.is_false(group_1.read)
+
+        -- Applying again with no positions clears stale offsets.
+        assert.are.equal(0, m.apply_positions(chapters, {}))
+        assert.is_nil(chapters[1].last_read_offset)
+        assert.is_nil(chapters[2].last_read_offset)
+        assert.are.equal(0, m.apply_positions(nil, {}))
     end)
 end)
