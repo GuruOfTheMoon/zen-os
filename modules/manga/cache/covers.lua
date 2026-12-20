@@ -100,4 +100,7 @@ function M.clear(server)
     end
 end
 
+-- Shared with the page cache so both accept the same decodable formats.
+M.image_extension = image_extension
+
 return M

@@ -601,10 +601,12 @@ WHERE source_id = ?
 
         assert.is_true(progress.enqueue_push("ch-b", true, 12, 999))
         queued = progress.pending_pushes()
-        assert.are.equal("ch-b", queued[2].chapter_id)
-        assert.is_true(queued[2].is_read)
-        assert.are.equal(12, queued[2].page)
-        assert.are.equal(200, queued[2].queued_at)
+        assert.are.equal("ch-a", queued[1].chapter_id)
+        assert.are.equal("ch-c", queued[2].chapter_id)
+        assert.are.equal("ch-b", queued[3].chapter_id)
+        assert.is_true(queued[3].is_read)
+        assert.are.equal(12, queued[3].page)
+        assert.are.equal(999, queued[3].queued_at)
 
         assert.is_true(progress.enqueue_push("ch-x", true, 1))
         assert.is_true(progress.enqueue_push("ch-y", false, 2))

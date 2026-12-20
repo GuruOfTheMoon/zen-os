@@ -354,6 +354,7 @@ modules/manga/api/client.lua|unit
 modules/manga/api/models.lua|unit
 modules/manga/api/queries.lua|unit
 modules/manga/cache/covers.lua|unit
+modules/manga/cache/pages.lua|unit
 modules/manga/init.lua|integration
 modules/manga/store/db.lua|unit
 modules/manga/store/library.lua|unit
@@ -370,6 +371,8 @@ modules/manga/ui/filters_model.lua|unit
 modules/manga/ui/library_screen.lua|integration
 modules/manga/ui/loading.lua|integration
 modules/manga/ui/paging.lua|unit
+modules/manga/ui/reader_model.lua|unit
+modules/manga/ui/reader_screen.lua|integration
 modules/manga/ui/sort_screen.lua|integration
 modules/manga/ui/sources_model.lua|unit
 modules/manga/ui/sources_screen.lua|integration

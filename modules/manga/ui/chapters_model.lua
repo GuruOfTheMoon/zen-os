@@ -194,6 +194,10 @@ function M.apply_pending(chapters, pushes)
         if push then
             chapter.is_read = push.is_read == true
             chapter.last_page_read = math.max(0, as_int(push.page) or 0)
+            local queued_at = as_int(push.queued_at)
+            if queued_at and queued_at > (as_int(chapter.last_read_at) or 0) then
+                chapter.last_read_at = queued_at
+            end
             applied = applied + 1
         end
     end

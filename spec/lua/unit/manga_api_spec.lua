@@ -236,7 +236,7 @@ describe("Manga API layer", function()
             for _i, field in ipairs({
                 "initialized", "unreadCount", "hasDuplicateChapters", "totalCount",
                 "chapterNumber", "scanlator", "uploadDate", "sourceOrder", "pageCount",
-                "isRead", "lastPageRead", "isBookmarked", "isDownloaded",
+                "isRead", "lastPageRead", "lastReadAt", "isBookmarked", "isDownloaded",
             }) do
                 assert.is_truthy(query:find(field, 1, true), field)
             end
@@ -246,6 +246,19 @@ describe("Manga API layer", function()
                 fetch_manga = false,
             })
             assert.are.same({ id = 9, fetchManga = false, fetchChapters = true }, only_chapters)
+        end)
+
+        it("builds fetchChapterPages with a numeric chapter id", function()
+            local query, variables = queries.fetchChapterPages("5004")
+            assert.are.same({ chapterId = 5004 }, variables)
+            assert.is_truthy(query:find("fetchChapterPages(input: { chapterId: $chapterId })",
+                1, true))
+            assert.is_truthy(query:find("$chapterId: Int!", 1, true))
+            for _i, field in ipairs({
+                "pages", "pageCount", "isRead", "lastPageRead", "lastReadAt",
+            }) do
+                assert.is_truthy(query:find(field, 1, true), field)
+            end
         end)
 
         it("builds updateChapters variables with numeric ids and a whitelisted patch", function()
@@ -700,6 +713,64 @@ describe("Manga API layer", function()
             assert.is_nil(minimal.page_count)
             assert.is_false(minimal.is_read)
             assert.is_false(minimal.is_downloaded)
+            assert.are.equal(0, minimal.last_read_at)
+            local with_progress = models.normalize_chapter({
+                id = 6, lastReadAt = "1700000000", pageCount = 12,
+                isRead = true, lastPageRead = 11,
+            })
+            assert.are.equal(1700000000, with_progress.last_read_at)
+            assert.is_true(with_progress.is_read)
+            assert.are.equal(11, with_progress.last_page_read)
+            assert.are.equal(12, with_progress.page_count)
+        end)
+
+        it("parses fetchChapterPages payloads", function()
+            local payload = models.chapter_pages_from_response(
+                read_fixture("chapter_pages.json"))
+            assert.are.same({
+                "/api/v1/manga/44/chapter/1/page/0",
+                "/api/v1/manga/44/chapter/1/page/1",
+                "/api/v1/manga/44/chapter/1/page/2",
+            }, payload.pages)
+            assert.are.equal(3, payload.page_count)
+            assert.are.equal("5004", payload.chapter.id)
+            assert.are.equal(3, payload.chapter.page_count)
+            assert.are.equal(1, payload.chapter.last_page_read)
+            assert.are.equal(1797780949, payload.chapter.last_read_at)
+            assert.is_false(payload.chapter.is_read)
+
+            local empty = models.chapter_pages_from_response({
+                fetchChapterPages = { pages = {}, chapter = { id = 7, pageCount = 0 } },
+            })
+            assert.are.same({}, empty.pages)
+            assert.are.equal(0, empty.page_count)
+
+            local trimmed = models.chapter_pages_from_response({
+                fetchChapterPages = {
+                    pages = { " /a/0 ", "/a/1" },
+                    chapter = { id = 8, pageCount = 2 },
+                },
+            })
+            assert.are.same({ "/a/0", "/a/1" }, trimmed.pages)
+            assert.are.equal(2, trimmed.page_count)
+            -- A bad entry must fail the payload, not move later pages up.
+            assert.is_nil(models.chapter_pages_from_response({
+                fetchChapterPages = {
+                    pages = { "/a/0", "", "/a/2" },
+                    chapter = { id = 8, pageCount = 3 },
+                },
+            }))
+            assert.is_nil(models.chapter_pages_from_response({
+                fetchChapterPages = {
+                    pages = { "/a/0", false, "/a/2" },
+                    chapter = { id = 8, pageCount = 3 },
+                },
+            }))
+
+            assert.is_nil(models.chapter_pages_from_response(nil))
+            assert.is_nil(models.chapter_pages_from_response({}))
+            assert.is_nil(models.chapter_pages_from_response(
+                { fetchChapterPages = { chapter = { id = 1 } } }))
         end)
     end)
 

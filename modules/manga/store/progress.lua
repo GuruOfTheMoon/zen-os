@@ -100,7 +100,8 @@ ON CONFLICT(library_id, chapter_id) DO UPDATE SET
 end
 
 -- Queues a read-state change to push to the server later. Re-enqueueing the
--- same chapter updates its state but keeps its original queue position.
+-- same chapter updates its state and queue time (so "most recently read"
+-- ordering sees the latest progress).
 -- queued_at is optional and only exists for deterministic tests/migrations.
 function M.enqueue_push(chapter_id, is_read, page, queued_at)
     local cid = as_id(chapter_id)
@@ -128,7 +129,8 @@ INSERT INTO manga_pending_push (chapter_id, is_read, page, queued_at)
 VALUES (?, ?, ?, ?)
 ON CONFLICT(chapter_id) DO UPDATE SET
     is_read = excluded.is_read,
-    page = excluded.page
+    page = excluded.page,
+    queued_at = excluded.queued_at
 ]], cid, read_flag or 0, page_value, queued)
     end)
     if not ok then return nil, err end

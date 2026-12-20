@@ -50,6 +50,7 @@ local SCANS = {
     ["modules/filebrowser/patches/navbar.lua"] = { kind = "not_books", why = "folder modification times" },
     ["modules/menu/app_launcher/plugin_scan.lua"] = { kind = "not_books", why = "plugin folders" },
     ["modules/manga/cache/covers.lua"] = { kind = "not_books", why = "manga cover cache directory" },
+    ["modules/manga/cache/pages.lua"] = { kind = "not_books", why = "manga page cache directory" },
 }
 
 local function read(path)

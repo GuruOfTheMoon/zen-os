@@ -1,6 +1,6 @@
 # ZenOS Manga Tab — Implementation Plan
 
-**Status:** Approved — M0–M3 complete (server live-validated; Manga tab, browse + filters/sort/search, series detail, grouped chapter list, favorites library and read-state push implemented), M4 next
+**Status:** Approved — M0–M4 complete (server live-validated; Manga tab, browse + filters/sort/search, series detail, grouped chapter list, favorites library, read-state push and paged RTL reader implemented), M5 next
 **Target:** Kindle Basic (11th gen, 2024) — 6", 1072×1448 e-ink, touch-only
 **Backend:** self-hosted Suwayomi-Server, reached over the LAN
 **Deliverable:** a new **Manga** navbar tab that opens an online manga browser with browse → search → detail → read → favorite → (later) download, modelled on Usagi
@@ -130,10 +130,10 @@ Transport: `POST {base}/api/graphql` with `{"query": …, "variables": {…}}`; 
 | Apply filters | `filters: [{position: Int!, selectState: Int, textState: String, checkBoxState: Boolean, triState: TriState, sortState: {index, ascending}, groupChange: {…}}]` — position is the **0-based** index in the source's filter list; nested changes wrap `{position, groupChange={position, …}}`. **Only `SEARCH` applies filters** (see note below). |
 | Series details + chapters | `mutation { fetchMangaAndChapters(input: { id, fetchManga: true, fetchChapters: true }) { manga { … initialized unreadCount hasDuplicateChapters source { id name lang } chapters { totalCount } } chapters { … } } }` — **`manga(id)` is cache-only** (browse-only mangas come back uninitialized with null author/description); `fetchChapters`/`fetchManga` are deprecated. Both flags are `Boolean!`. |
 | Chapters | Top-level `chapters` list from the mutation above: `id url name chapterNumber scanlator uploadDate sourceOrder pageCount isRead lastPageRead isBookmarked isDownloaded`. **No `user` sub-object in this version**, `pageCount = -1` until pages are fetched once, `chapterNumber` is a non-null `Float`, `uploadDate` is epoch **milliseconds as a string**, sourceOrder is oldest-first. |
-| Page URLs | `mutation { fetchChapterPages(input: { chapterId, format }) { pages chapter { id pageCount } } }` → `pages = ["/api/v1/manga/{mangaId}/chapter/{index}/page/{n}"]`; `format` is echoed into the URL but **does not convert** unless a converter is configured server-side |
-| Page image | `GET {base}{pageUrl}` with the basic-auth header. Content type follows the source: MangaFire/Comick = `image/jpeg`, **Atsumaru = `image/avif`** |
+| Page URLs | `mutation { fetchChapterPages(input: { chapterId }) { pages chapter { id pageCount isRead lastPageRead lastReadAt } } }` → `pages = ["/api/v1/manga/{mangaId}/chapter/{index}/page/{n}"]`; omit `format` (echoed into the URL but **does not convert** unless a converter is configured server-side). Calling this mutation resolves `pageCount`, which is why progress is pushed only after pages are fetched. |
+| Page image | `GET {base}{pageUrl}` with the basic-auth header. Content type follows the source/post-processing: MangaFire = progressive `image/jpeg`, Atsumaru pages = JPEG via `serveConversions` (some slices arrive as `image/webp`); raw AVIF is rejected by the client (KOReader has no AVIF decoder). |
 | Cover image | `GET {base}/api/v1/manga/{id}/thumbnail` with auth (same AVIF caveat per source) |
-| Read state | `mutation { updateChapter(input: { id, patch: { isRead, lastPageRead } }) { chapter { … } } }` — verified round trip. `mutation { updateChapters(input: { ids: [Int!]!, patch }) { chapters { … } } }` batches versions; unknown ids are silently skipped, response order is id-ascending. `lastPageRead` is ignored while `pageCount == -1`; `isRead` never derives from progress. |
+| Read state | `mutation { updateChapter(input: { id, patch: { isRead, lastPageRead } }) { chapter { … } } }` — verified round trip. `mutation { updateChapters(input: { ids: [Int!]!, patch }) { chapters { … } } }` batches versions; unknown ids are silently skipped, response order is id-ascending. `lastPageRead` is the **0-based** page index (coerced to `pageCount`), `lastReadAt` is epoch seconds as a string, and `lastPageRead` is ignored while `pageCount == -1`; `isRead` never derives from progress. |
 
 Introspection is partially locked down: `__Type.fields` is rejected ("not asking for introspection in good faith"), input fields/enums/union members are readable, and requests are capped at 500 fields. Record findings in `spec/fixtures/suwayomi/` rather than relying on full introspection.
 
@@ -167,6 +167,13 @@ Fixtures: `spec/fixtures/suwayomi/{inputs.json,chapters_manga1.json,pages_chapte
 - `updateChapters` with `{isRead:true, lastPageRead:0}` marked both versions of Overgeared Ch. 0 in one request; `{isRead:true}` alone preserves `lastPageRead`; an unknown id in a batch is skipped without error.
 - All M3 read-state probes were restored; Suwayomi library stayed empty.
 
+### 6.3 M4 live validation results (2026-12-20)
+
+- `fetchChapterPages(input:{chapterId})` (no `format`) returns `{ pages, chapter { id pageCount isRead lastPageRead lastReadAt }, syncConflict }`; it resolves `pageCount` (e.g. Overgeared official Ch. 0 → 85 pages; Atsumaru Ch. 1 → 18 pages) and returns the possibly KOSync-updated chapter.
+- Page responses: MangaFire = progressive JPEG (e.g. 940×1843); Atsumaru after `serveConversions` = JPEG or WebP, including long-strip slices (800×9271). `RenderImage` decodes both; raw AVIF is still rejected client-side.
+- `lastPageRead` is the current 0-based page; after reading to page 2/85 the server stored `lastPageRead: 1`, `isRead: false`; at the last page the reader sends `{isRead: true, lastPageRead: pageCount-1}` and the chapter becomes read. `lastReadAt` updates even when marking unread and is used to pick the newest in-progress chapter for Continue.
+- `fetchMangaAndChapters` now also requests `lastReadAt`; `lastReadAt` is a string in JSON and normalizes to epoch seconds.
+
 ## 7. Tab integration
 
 Defaults change (`config/defaults.lua`):
@@ -197,12 +204,16 @@ Grid/list of installed sources with icon, name, language badge, NSFW tag. Header
 ### 8.3 Series detail (screenshot 2)
 Cover + title + author; alternative titles where the source provides them (Suwayomi has none → hide). Card with rows: Source, Author, Artist, Status, Chapters ("6 chapters (26 m)" from chapter count + last upload), and a favorite button ("Add to favorites" / "In favorites") in the same slot Usagi uses. Description with "More/Less" expander. Genre chips. Bottom action bar: chapter list, "Read"/"Continue" (jumps to first unread or last page), dropdown (start from first chapter, mark all read, refresh chapters).
 
-_M3 delivered:_ cover, author/artist/status/source/chapter count, 7 genres + `+N`, description excerpt with **More** opening a TextViewer, favorite toggle, and `Chapters (N)`. "Read"/"Continue", mark-all-read and refresh-from-detail arrive with M4.
+_M3 delivered:_ cover, author/artist/status/source/chapter count, 7 genres + `+N`, description excerpt with **More** opening a TextViewer, favorite toggle, and `Chapters (N)`.
+
+_M4 delivered:_ adds a **Read / Continue** button in the header info column (first unread vs newest in-progress group; refreshes when returning from chapters or the reader). Mark-all-read and refresh-from-detail remain future polish.
 
 ### 8.4 Chapter list
 Rows: `Ch. <number>` + name, scanlator, date, read ✓ / in-progress dot, download state (M6). Sort newest/oldest. Tap opens the reader; long-press → mark read/unread, download.
 
-_M3 delivered:_ grouped rows (one per `chapterNumber`, primary = official → newest upload → source order → id), scanlator · date · `N versions`, ✓ / • marker, newest/oldest sort, Refresh, page-based Previous/Next. Tap opens a `Mark as read/unread` dialog (M4 turns tap into "open reader"); hold toggles read/unread for all versions in one batch. No version picker/reader yet.
+_M3 delivered:_ grouped rows (one per `chapterNumber`, primary = official → newest upload → source order → id), scanlator · date · `N versions`, ✓ / • marker, newest/oldest sort, Refresh, page-based Previous/Next.
+
+_M4 delivered:_ tap opens the reader at the in-progress version of the group (or the primary version from page 0); hold still toggles read/unread for all versions in one batch. No version picker yet.
 
 ### 8.5 Reader
 - **Paged RTL** (default): fit-width, vertical pan for tall pages, tap zones (left = next in RTL, right = previous, middle = HUD), HUD with chapter/page, chapter jump, brightness? no — keep it minimal.
@@ -211,6 +222,8 @@ _M3 delivered:_ grouped rows (one per `chapterNumber`, primary = official → ne
 - Progress saved per page (debounced), pushed to server; offline queue retried on next connection.
 - Preload: next 2 pages (paged) or next slice window (strip); free blitbuffers eagerly.
 - Per-series settings: direction (RTL/LTR), fit mode, reading mode.
+
+_M4 delivered:_ paged RTL reader: fit-width pages with vertical panning for tall pages (very tall pages capped at 10 screens; M5 adds slicing), tap zones (left = next in RTL, right = previous, middle = HUD), HUD with series/chapter, `page / count`, Prev/Next chapter and Chapters, resume at the saved page, end-of-chapter Next/Stay prompt (or Close on the last chapter), per-page progress queued and flushed on close, and next-two-page disk prefetch. Long-strip continuous scrolling, the mode/direction settings and per-series overrides arrive with M5.
 
 ### 8.6 Favorites library
 Local grid reusing library cover tiles: title, unread count badge, source badge, "continue" marker. Sort: recently read / recently added / title. Reachable from the source picker header.
@@ -306,6 +319,8 @@ All new strings through `_()` / `N_()`, then `translation_utils.py` to update `l
 | M7 | Settings section, DE translations, perf pass, docs, goldens | All above green; `docs/manga.md` written | 1 d |
 
 Ship M1–M4 as a usable preview ("read online, favorite locally"); M5–M6 complete the parity story.
+
+_Delivered 2026-12-20:_ M1–M4 are complete on `manga-tab` (see §6.1–§6.3 and the delivery notes under §8).
 
 ## 15. Risks & mitigations
 

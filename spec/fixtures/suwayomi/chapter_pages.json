@@ -1,0 +1,16 @@
+{
+ "fetchChapterPages": {
+  "pages": [
+   "/api/v1/manga/44/chapter/1/page/0",
+   "/api/v1/manga/44/chapter/1/page/1",
+   "/api/v1/manga/44/chapter/1/page/2"
+  ],
+  "chapter": {
+   "id": 5004,
+   "pageCount": 3,
+   "isRead": false,
+   "lastPageRead": 1,
+   "lastReadAt": "1797780949"
+  }
+ }
+}

@@ -1,10 +1,9 @@
 -- Chapter list for one series: grouped by chapter number (one row per chapter,
--- multiple scanlator versions collapsed), newest/oldest sort, tap for actions
--- and hold to toggle read state. Read state is queued locally and pushed to
+-- multiple scanlator versions collapsed), newest/oldest sort, tap to read and
+-- hold to toggle read state. Read state is queued locally and pushed to
 -- Suwayomi in one updateChapters batch per group.
 local _ = require("gettext")
 local Button = require("ui/widget/button")
-local ButtonDialog = require("ui/widget/buttondialog")
 local CenterContainer = require("ui/widget/container/centercontainer")
 local ConfirmBox = require("ui/widget/confirmbox")
 local Device = require("device")
@@ -29,8 +28,10 @@ local sync = require("modules/manga/sync")
 local errors = require("modules/manga/ui/errors")
 local loading = require("modules/manga/ui/loading")
 local chapters_model = require("modules/manga/ui/chapters_model")
+local reader_model = require("modules/manga/ui/reader_model")
 local ChapterRow = require("modules/manga/ui/widgets/chapter_row")
 local icons = require("common/inline_icon_map")
+local logger = require("common/zen_logger").new("manga_chapters")
 
 local Screen = Device.screen
 local M = {}
@@ -173,49 +174,67 @@ local function show(opts, initial_chapters)
     local function refresh()
         if state.closed or state.updating then return end
         state.updating = true
-        local result, err = loading.run(_("Refreshing chapters…"), function()
+        local ok_run, result, err = pcall(loading.run, _("Refreshing chapters…"), function()
             local list, fetch_err = refresh_chapters(state.client, state.manga_id,
                 state.push_enabled)
             if not list then return nil, fetch_err end
             return { chapters = apply_pending(list) }, nil
         end)
         state.updating = false
+        if not ok_run then
+            logger.warn("could not refresh chapters:", tostring(result))
+            result, err = nil, { kind = "malformed" }
+        end
         if state.closed then return end
         if not result then
             show_error_retry(err, function() refresh() end)
             return
         end
-        state.chapters = result.chapters
+        -- Update the shared list in place: the detail screen holds the same
+        -- reference and refreshes its Read/Continue target when we close.
+        local refreshed = result.chapters
+        for index = 1, #refreshed do
+            state.chapters[index] = refreshed[index]
+        end
+        for index = #refreshed + 1, #state.chapters do
+            state.chapters[index] = nil
+        end
         state.groups = chapters_model.groups(state.chapters, state.order)
         render()
     end
 
-    local function open_group_actions(group)
-        if state.closed or not group then return end
-        local dialog
-        local title_text = group.title
-        if group.meta ~= "" then title_text = group.title .. "\n" .. group.meta end
-        dialog = ButtonDialog:new{
-            title = title_text,
-            buttons = {
-                {
-                    {
-                        text = group.read and _("Mark as unread") or _("Mark as read"),
-                        callback = function()
-                            UIManager:close(dialog)
-                            mark_group(group, not group.read)
-                        end,
-                    },
-                },
-                {
-                    {
-                        text = _("Close"),
-                        callback = function() UIManager:close(dialog) end,
-                    },
-                },
+    local function open_reader(group)
+        if state.closed or state.updating or not group then return end
+        local target = reader_model.group_target(group)
+        if not target then return end
+        local ok, reader_screen = pcall(require, "modules/manga/ui/reader_screen")
+        if not (ok and type(reader_screen) == "table"
+                and type(reader_screen.open) == "function") then
+            UIManager:show(Notification:new{ text = _("Could not open the reader.") })
+            return
+        end
+        local opened = reader_screen.open{
+            server = state.server,
+            manga = {
+                id = state.manga_id,
+                source_id = state.source_id,
+                title = state.title,
             },
+            chapters = state.chapters,
+            chapter = target.chapter,
+            on_close = function()
+                if state.closed then return end
+                local pushes = Progress.pending_pushes()
+                if pushes and #pushes > 0 then
+                    chapters_model.apply_pending(state.chapters, pushes)
+                end
+                state.groups = chapters_model.groups(state.chapters, state.order)
+                render()
+            end,
         }
-        UIManager:show(dialog)
+        if not opened then
+            UIManager:show(Notification:new{ text = _("Could not open the reader.") })
+        end
     end
 
     mark_group = function(group, is_read)
@@ -239,9 +258,13 @@ local function show(opts, initial_chapters)
         if failure then
             message = _("Could not save the read state: %s"):format(tostring(failure))
         elseif state.push_enabled then
-            local flushed = loading.run(_("Updating read state…"), function()
+            local ok_run, flushed = pcall(loading.run, _("Updating read state…"), function()
                 return { sync.flush(state.client) }
             end)
+            if not ok_run then
+                logger.warn("could not update read state:", tostring(flushed))
+                flushed = nil
+            end
             local remaining, flush_err = flushed and flushed[2], flushed and flushed[3]
             if remaining and remaining > 0 then
                 message = errors.message(flush_err) .. "\n"
@@ -337,7 +360,7 @@ local function show(opts, initial_chapters)
                 marker = group.marker,
                 read = group.read,
                 group = group,
-                on_tap = function(selected) open_group_actions(selected) end,
+                on_tap = function(selected) open_reader(selected) end,
                 on_hold = function(selected)
                     if state.closed or state.updating then return end
                     mark_group(selected, not selected.read)
@@ -450,12 +473,16 @@ function M.open(opts)
     opening = true
     local client = Client.new(server)
     local push_enabled = server.push_read_state ~= false
-    local result, err = loading.run(_("Loading chapters…"), function()
+    local ok_run, result, err = pcall(loading.run, _("Loading chapters…"), function()
         local list, fetch_err = refresh_chapters(client, manga_id, push_enabled)
         if not list then return nil, fetch_err end
         return { chapters = apply_pending(list) }, nil
     end)
     opening = false
+    if not ok_run then
+        logger.warn("could not load chapters:", tostring(result))
+        result, err = nil, { kind = "malformed" }
+    end
     if not result then
         show_error_retry(err, function() M.open(opts) end, function()
             if type(opts.on_close) == "function" then pcall(opts.on_close) end

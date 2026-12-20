@@ -180,4 +180,25 @@ describe("manga chapters model", function()
         assert.are.equal("", m.meta({}, 1))
         assert.are.equal("", m.meta(nil))
     end)
+
+    it("uses the pending queue time to order unsynced progress", function()
+        local chapters = {
+            { id = "1", chapter_number = 1, is_read = false, last_page_read = 0,
+                last_read_at = 100 },
+            { id = "2", chapter_number = 2, is_read = false, last_page_read = 3,
+                last_read_at = 50 },
+        }
+        local applied = m.apply_pending(chapters, {
+            { chapter_id = "1", is_read = false, page = 9, queued_at = 200 },
+        })
+        assert.are.equal(1, applied)
+        assert.are.equal(9, chapters[1].last_page_read)
+        assert.are.equal(200, chapters[1].last_read_at)
+        -- Queued timestamps only move forward; server progress is kept when newer.
+        m.apply_pending(chapters, {
+            { chapter_id = "2", is_read = false, page = 7, queued_at = 10 },
+        })
+        assert.are.equal(50, chapters[2].last_read_at)
+        assert.are.equal(7, chapters[2].last_page_read)
+    end)
 end)

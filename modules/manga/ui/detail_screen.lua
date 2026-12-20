@@ -31,8 +31,10 @@ local Covers = require("modules/manga/cache/covers")
 local Library = require("modules/manga/store/library")
 local Progress = require("modules/manga/store/progress")
 local sync = require("modules/manga/sync")
+local chapters_model = require("modules/manga/ui/chapters_model")
 local errors = require("modules/manga/ui/errors")
 local loading = require("modules/manga/ui/loading")
+local reader_model = require("modules/manga/ui/reader_model")
 local icons = require("common/inline_icon_map")
 local util = require("util")
 local logger = require("common/zen_logger").new("manga_detail")
@@ -138,10 +140,11 @@ local function available_height(screen)
     return screen.available_height or (Screen:getHeight() - Screen:scaleBySize(120))
 end
 
-local function text_button(screen, text, callback, width, height)
+local function text_button(screen, text, callback, width, height, enabled)
     return Button:new{
         text = text,
         callback = callback,
+        enabled = enabled ~= false,
         show_parent = screen,
         width = width,
         height = height,
@@ -164,7 +167,7 @@ function M.open(opts)
     if active_screen or opening then return true end
     opening = true
     local client = Client.new(server)
-    local result, err = loading.run(_("Loading series…"), function()
+    local ok_run, result, err = pcall(loading.run, _("Loading series…"), function()
         if server.push_read_state ~= false then
             local pending = Progress.pending_pushes()
             if pending and #pending > 0 then
@@ -176,6 +179,10 @@ function M.open(opts)
         if not response then return nil, request_err end
         local detail, chapters = models.detail_from_response(response)
         if not detail then return nil, { kind = "malformed" } end
+        local pushes = Progress.pending_pushes()
+        if pushes and #pushes > 0 then
+            chapters_model.apply_pending(chapters, pushes)
+        end
         local cover_path
         if detail.thumbnail_url ~= "" then
             cover_path = Covers.get(client, server, detail.thumbnail_url)
@@ -183,6 +190,10 @@ function M.open(opts)
         return { detail = detail, chapters = chapters, cover_path = cover_path }, nil
     end)
     opening = false
+    if not ok_run then
+        logger.warn("could not load series:", tostring(result))
+        result, err = nil, { kind = "malformed" }
+    end
     local function cancel()
         if type(opts.on_close) == "function" then pcall(opts.on_close) end
     end
@@ -238,6 +249,15 @@ function M.open(opts)
         button:setText(label, state.info_w)
     end
 
+    local function update_read_button()
+        local button = state.read_button
+        if not button then return end
+        local target = state.read_target
+        button:setText(icons.reading .. "  " .. (target and target.label or _("Read")),
+            state.info_w)
+        button.enabled = target ~= nil
+    end
+
     toggle_favorite = function()
         if state.closed or state.busy then return end
         state.busy = true
@@ -284,7 +304,50 @@ function M.open(opts)
         end
     end
 
-    local function open_chapters()
+    local function refresh_read_target()
+        if state.closed then return end
+        local pushes = Progress.pending_pushes()
+        if pushes and #pushes > 0 then
+            chapters_model.apply_pending(state.chapters, pushes)
+        end
+        state.read_target = reader_model.continue_target(state.chapters)
+        update_read_button()
+        UIManager:setDirty(screen, "ui")
+    end
+
+    local open_chapters
+    local function open_reader()
+        if state.closed or state.busy then return end
+        state.read_target = reader_model.continue_target(state.chapters)
+        if not state.read_target then
+            UIManager:show(Notification:new{ text = _("No chapters to read.") })
+            return
+        end
+        local ok, reader_screen = pcall(require, "modules/manga/ui/reader_screen")
+        if not (ok and type(reader_screen) == "table"
+                and type(reader_screen.open) == "function") then
+            logger.warn("could not load reader screen", reader_screen)
+            UIManager:show(Notification:new{ text = _("Could not open the reader.") })
+            return
+        end
+        local opened = reader_screen.open{
+            server = state.server,
+            manga = {
+                id = state.detail.id,
+                source_id = state.source_id,
+                title = state.detail.title,
+            },
+            chapters = state.chapters,
+            chapter = state.read_target.chapter,
+            on_close = refresh_read_target,
+            on_chapters = function() open_chapters() end,
+        }
+        if not opened then
+            UIManager:show(Notification:new{ text = _("Could not open the reader.") })
+        end
+    end
+
+    open_chapters = function()
         if state.closed then return end
         local ok, chapters_screen = pcall(require, "modules/manga/ui/chapters_screen")
         if not (ok and type(chapters_screen) == "table" and type(chapters_screen.open) == "function") then
@@ -300,6 +363,7 @@ function M.open(opts)
             },
             source = state.source,
             chapters = state.chapters,
+            on_close = refresh_read_target,
         }
     end
 
@@ -401,6 +465,13 @@ function M.open(opts)
             function() toggle_favorite() end, info_w, button_h)
         state.favorite_button = favorite_button
         add_info(favorite_button, gap)
+        local target = reader_model.continue_target(state.chapters)
+        state.read_target = target
+        local read_button = text_button(screen,
+            icons.reading .. "  " .. (target and target.label or _("Read")),
+            function() open_reader() end, info_w, button_h, target ~= nil)
+        state.read_button = read_button
+        add_info(read_button, gap)
         local info_h = info:getSize().h
         local header_h = math.max(cover_h, info_h)
 

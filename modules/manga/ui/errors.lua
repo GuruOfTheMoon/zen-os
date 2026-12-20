@@ -28,6 +28,8 @@ function M.message(err)
         return _("The manga server URL is invalid — check Manga settings.")
     elseif kind == "not_found" then
         return _("The manga server endpoint was not found — check the server URL.")
+    elseif kind == "no_pages" then
+        return _("No pages found for this chapter.")
     elseif kind == "malformed" then
         return _("The manga server returned an unexpected response.")
     elseif kind == "unsupported" then

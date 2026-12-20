@@ -67,8 +67,26 @@ mutation ZenMangaFetchMangaAndChapters($id: Int!, $fetchManga: Boolean!, $fetchC
       pageCount
       isRead
       lastPageRead
+      lastReadAt
       isBookmarked
       isDownloaded
+    }
+  }
+}
+]]
+
+-- Fetching pages is also what makes Suwayomi resolve the chapter's page count;
+-- `lastPageRead` is ignored by updateChapters until that has happened.
+local FETCH_CHAPTER_PAGES_MUTATION = [[
+mutation ZenMangaFetchChapterPages($chapterId: Int!) {
+  fetchChapterPages(input: { chapterId: $chapterId }) {
+    pages
+    chapter {
+      id
+      pageCount
+      isRead
+      lastPageRead
+      lastReadAt
     }
   }
 }
@@ -207,6 +225,10 @@ function M.updateChapters(chapter_ids, patch)
         if patch.isBookmarked ~= nil then clean.isBookmarked = patch.isBookmarked == true end
     end
     return UPDATE_CHAPTERS_MUTATION, { ids = ids, patch = clean }
+end
+
+function M.fetchChapterPages(chapter_id)
+    return FETCH_CHAPTER_PAGES_MUTATION, { chapterId = int_id(chapter_id) }
 end
 
 function M.fetchSourceManga(source_id, manga_type, page, query, filters)

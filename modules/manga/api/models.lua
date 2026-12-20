@@ -266,6 +266,8 @@ function M.normalize_chapter(raw)
         page_count = page_count,
         is_read = raw.isRead == true,
         last_page_read = last_page_read,
+        -- Epoch seconds as a string in JSON; 0 when never read.
+        last_read_at = opt_int(raw.lastReadAt) or 0,
         is_bookmarked = raw.isBookmarked == true,
         is_downloaded = raw.isDownloaded == true,
     }
@@ -343,6 +345,29 @@ function M.detail_from_response(data)
     local chapters = M.chapters_from_response(data)
     if not chapters then return nil end
     return manga, chapters
+end
+
+-- Parses fetchChapterPages into page URLs plus the (possibly progress-updated)
+-- chapter. An empty page list is returned as-is; callers treat it as no pages.
+function M.chapter_pages_from_response(data)
+    if type(data) ~= "table" then return nil end
+    local payload = data.fetchChapterPages
+    if type(payload) ~= "table" or type(payload.pages) ~= "table" then return nil end
+    local pages = {}
+    -- Page indices are positions in this list; never compact malformed entries,
+    -- because that would silently shift every later page's resume offset.
+    for index = 1, #payload.pages do
+        local raw = payload.pages[index]
+        local path = type(raw) == "string" and trim(raw) or ""
+        if path == "" then return nil end
+        pages[index] = path
+    end
+    local chapter = M.normalize_chapter(payload.chapter)
+    return {
+        pages = pages,
+        chapter = chapter,
+        page_count = chapter and chapter.page_count or #pages,
+    }
 end
 
 -- Returns the source's normalized filter tree, or nil when the response does

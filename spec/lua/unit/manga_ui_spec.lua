@@ -81,6 +81,8 @@ describe("manga UI helpers", function()
             errors.message({ kind = "invalid_url" }))
         assert.are.equal("The manga server endpoint was not found — check the server URL.",
             errors.message({ kind = "not_found" }))
+        assert.are.equal("No pages found for this chapter.",
+            errors.message({ kind = "no_pages" }))
     end)
 
     it("loads the Manga entry through the plain require path", function()
