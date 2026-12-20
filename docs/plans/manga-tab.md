@@ -206,7 +206,7 @@ Fixtures: `spec/fixtures/suwayomi/{inputs.json,chapters_manga1.json,pages_chapte
 - Preload: with default 2, opening Overgeared Ch. 0 cached 3 pages; after setting Off in the same session it cached exactly 1 page and the HUD opened `Overgeared · Ch. 0 1 / 85`. Strip prefetch remains separate.
 - Per-source preferences: MangaFire (EN) with Status `Finished` and sort `Title` saved `filters_json={"12.2":true}` and `sort={"19":{"index":3,"ascending":false}}`. Closing/reopening and an app restart restored `Filters (1)`, `Title`, the `Finished` chip and `Clear`; Clear saved empty strings and returned to Popular.
 - Server read flags for chapter 5005 remained `isRead=false`, `lastPageRead=0`; no new read progress was pushed (only the pre-existing `lastReadAt` timestamp).
-- Manga smoke test (mock server, 800×600 offscreen emulator) passes: source picker → Mock Source → browse → Mock Series One detail → chapters → Ch. 4 reader; screenshots match generated goldens. Candidate PNGs live under `spec/.artifacts/goldens/`; Linux goldens still need the pinned-runtime workflow.
+- Manga smoke test (mock server, 800×600 offscreen emulator) passes: source picker → Mock Source → browse → Mock Series One detail → chapters → Ch. 4 reader; screenshots match the committed goldens under `spec/goldens/v2026.07/linux-800x600`.
 
 ## 7. Tab integration
 
@@ -369,7 +369,7 @@ _M7 delivered:_ the 212 missing msgids (Manga + 7 pre-existing UI strings) were 
 4. **Manual matrix on device:** Wi-Fi off/on, wrong credentials, server down mid-chapter, 300-page chapter, 20000 px webtoon strip, rotation, 200 MB cache pressure, restart with pending read-state pushes.
 5. **CI:** luacheck clean (`./luacheck.sh`), unit suite wired into `spec/run`.
 
-_M7 delivered:_ Manga specs are 167; full Lua suite 3508 passed (only the two known environmental reds); `test_emulator_manga_smoke.py` runs against `spec/python/mock_suwayomi.py` and feeds five Manga screens into the golden update/compare path (`manga-sources`, `manga-browse`, `manga-detail`, `manga-chapters`, `manga-reader`). Linux golden images are produced by the manual workflow, not generated on a non-pinned runtime.
+_M7 delivered:_ Manga specs are 167; full Lua suite 3509 passed (only the known `stats_day_start_spec` AUR SQLite ABI red); `test_emulator_manga_smoke.py` runs against `spec/python/mock_suwayomi.py` and feeds five Manga screens into the golden update/compare path (`manga-sources`, `manga-browse`, `manga-detail`, `manga-chapters`, `manga-reader`). The fixture smoke test now expects the Manga defaults (Manga settings page, 800×600 paging, visible-page covers). Linux golden images are committed under `spec/goldens/v2026.07/linux-800x600` from the pinned-runtime `Generate Linux Goldens` workflow.
 
 ## 14. Milestones
 
@@ -388,7 +388,7 @@ Ship M1–M4 as a usable preview ("read online, favorite locally"); M5–M6 comp
 
 _Delivered 2026-12-20:_ M1–M6 are complete on `manga-tab` (see §6.1–§6.5 and the delivery notes under §8/§10). M7 (settings polish, DE translations, perf pass, docs, goldens) is next.
 
-_Delivered 2026-12-20:_ M7 is complete on `manga-tab` (see §6.6 and the M7 notes under §4/§8/§10/§12): settings/cache limits, per-source preferences, download page-cache reuse, DE translations, `docs/manga.md`, and Manga smoke/golden capture. Linux golden PNGs are generated through the manual `Generate Linux Goldens` workflow; real Kindle hardware validation for M5–M7 is still open.
+_Delivered 2026-12-20:_ M7 is complete on `manga-tab` (see §6.6 and the M7 notes under §4/§8/§10/§12): settings/cache limits, per-source preferences, download page-cache reuse, DE translations, `docs/manga.md`, and Manga smoke/golden capture. The Linux golden PNGs are committed; the Kindle was updated to the M5–M7 build on 2026-12-20, with real-hardware validation for M5–M7 still open.
 
 ## 15. Risks & mitigations
 
