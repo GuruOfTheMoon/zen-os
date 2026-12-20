@@ -70,12 +70,23 @@ CREATE TABLE IF NOT EXISTS manga_reader_settings (
 CREATE TABLE IF NOT EXISTS manga_downloads (
     chapter_id TEXT PRIMARY KEY,
     library_id INTEGER,
+    source_id TEXT,
+    manga_id TEXT,
+    series_title TEXT,
+    chapter_title TEXT,
+    chapter_number REAL,
+    scanlator TEXT,
+    author TEXT,
+    language TEXT,
     state TEXT,
     percent INTEGER,
     path TEXT,
     bytes INTEGER,
     error TEXT,
-    updated_at INTEGER
+    page_count INTEGER,
+    created_at INTEGER,
+    updated_at INTEGER,
+    finished_at INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS manga_sources (

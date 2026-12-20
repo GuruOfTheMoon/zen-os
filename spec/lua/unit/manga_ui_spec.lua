@@ -85,6 +85,8 @@ describe("manga UI helpers", function()
             errors.message({ kind = "no_pages" }))
         assert.are.equal("This page image is too large to display.",
             errors.message({ kind = "too_large" }))
+        assert.are.equal("Could not save the download to the library folder.",
+            errors.message({ kind = "storage" }))
     end)
 
     it("loads the Manga entry through the plain require path", function()

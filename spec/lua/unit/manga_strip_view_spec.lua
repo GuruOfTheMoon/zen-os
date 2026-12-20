@@ -39,11 +39,12 @@ describe("manga strip view", function()
     local function new_view(page_count)
         local urls = {}
         for index = 1, page_count do urls[index] = "u" .. index end
+        local source = {
+            get = function(_, index) return "/pages/" .. urls[index] end,
+        }
         return StripView.new{
-            client = {},
-            server = {},
             chapter = { id = "ch1" },
-            pages = urls,
+            page_source = source,
             page_count = page_count,
             width = 800,
             height = 800,
@@ -57,11 +58,6 @@ describe("manga strip view", function()
         ZenSpec.replace("device", {
             screen = { sw_dithering = false },
             hasColorScreen = function() return false end,
-        })
-        ZenSpec.replace("modules/manga/cache/pages", {
-            get = function(_client, _server, _chapter_id, url)
-                return "/pages/" .. url
-            end,
         })
         ZenSpec.replace("ui/renderimage", {
             renderImageFile = function(_self, path)

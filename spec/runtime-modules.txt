@@ -353,11 +353,18 @@ common/reading_wrapped.lua|unit
 modules/manga/api/client.lua|unit
 modules/manga/api/models.lua|unit
 modules/manga/api/queries.lua|unit
+modules/manga/cache/cbz.lua|unit
 modules/manga/cache/covers.lua|unit
+modules/manga/cache/page_source.lua|unit
 modules/manga/cache/pages.lua|unit
+modules/manga/downloads/job.lua|unit
+modules/manga/downloads/manager.lua|integration
+modules/manga/downloads/naming.lua|unit
+modules/manga/downloads/paths.lua|unit
 modules/manga/init.lua|integration
 modules/manga/reader_options.lua|unit
 modules/manga/store/db.lua|unit
+modules/manga/store/downloads.lua|unit
 modules/manga/store/library.lua|unit
 modules/manga/store/progress.lua|unit
 modules/manga/store/reader_settings.lua|unit
@@ -367,6 +374,7 @@ modules/manga/ui/browse_screen.lua|integration
 modules/manga/ui/chapters_model.lua|unit
 modules/manga/ui/chapters_screen.lua|integration
 modules/manga/ui/detail_screen.lua|integration
+modules/manga/ui/downloads_screen.lua|integration
 modules/manga/ui/errors.lua|unit
 modules/manga/ui/filter_screen.lua|integration
 modules/manga/ui/filters_model.lua|unit

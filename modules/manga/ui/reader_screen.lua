@@ -20,13 +20,16 @@ local RenderImage = require("ui/renderimage")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local Widget = require("ui/widget/widget")
+local lfs = require("libs/libkoreader-lfs")
 local time = require("ui/time")
 
 local Client = require("modules/manga/api/client")
 local models = require("modules/manga/api/models")
 local pages = require("modules/manga/cache/pages")
+local PageSource = require("modules/manga/cache/page_source")
 local queries = require("modules/manga/api/queries")
 local Library = require("modules/manga/store/library")
+local Downloads = require("modules/manga/store/downloads")
 local Progress = require("modules/manga/store/progress")
 local ReaderSettings = require("modules/manga/store/reader_settings")
 local ReaderOptions = require("modules/manga/reader_options")
@@ -120,6 +123,30 @@ local function resolve_reader_settings(manga, source)
     return ReaderOptions.merge(defaults, override), defaults
 end
 
+-- A finished CBZ row whose file is still present opens from disk, so reading
+-- works offline and does not depend on the server being reachable.
+local function downloaded_cbz(chapter_id, source_id, manga_id)
+    if chapter_id == nil then return nil end
+    local ok, row = pcall(Downloads.get, tostring(chapter_id))
+    if not ok or type(row) ~= "table" then return nil end
+    if row.state ~= "done" or type(row.path) ~= "string" or row.path == "" then
+        return nil
+    end
+    -- Suwayomi chapter ids are per-server; never serve another server's file.
+    if type(source_id) == "string" and source_id ~= ""
+            and type(row.source_id) == "string" and row.source_id ~= ""
+            and row.source_id ~= source_id then
+        return nil
+    end
+    if type(manga_id) == "string" and manga_id ~= ""
+            and type(row.manga_id) == "string" and row.manga_id ~= ""
+            and row.manga_id ~= manga_id then
+        return nil
+    end
+    if lfs.attributes(row.path, "mode") ~= "file" then return nil end
+    return row.path
+end
+
 local function decode_page_image(path, max_w, max_h, fit)
     local ok_render, original = pcall(RenderImage.renderImageFile, RenderImage, path, false)
     if not ok_render or not original then
@@ -155,24 +182,39 @@ local function decode_page_image(path, max_w, max_h, fit)
 end
 
 -- Fetches a chapter's page list and merges server/pending/local state.
-local function prepare_chapter(client, server, chapter)
-    local payload, err = fetch_chapter_pages(client, chapter)
-    if not payload then return nil, err end
-    local server_chapter = payload.chapter
-    if type(server_chapter) == "table" then
-        if server_chapter.page_count then chapter.page_count = server_chapter.page_count end
-        chapter.is_read = server_chapter.is_read == true
-        chapter.last_page_read = server_chapter.last_page_read or 0
-        if (server_chapter.last_read_at or 0) > (chapter.last_read_at or 0) then
-            chapter.last_read_at = server_chapter.last_read_at
+local function prepare_chapter(client, server, chapter, scope)
+    local source
+    local cbz_path = downloaded_cbz(chapter.id,
+        scope and scope.source_id or nil, scope and scope.manga_id or nil)
+    if cbz_path then
+        local ok_src, offline_source = pcall(PageSource.cbz, cbz_path, server, chapter.id)
+        if ok_src and offline_source then
+            source = offline_source
+        else
+            logger.warn("could not open downloaded chapter archive:", tostring(offline_source))
         end
     end
-    -- Local changes not pushed yet must win over the refreshed server state.
-    local pushes = Progress.pending_pushes()
-    if pushes and #pushes > 0 then
-        chapters_model.apply_pending({ chapter }, pushes)
+    if not source then
+        local payload, err = fetch_chapter_pages(client, chapter)
+        if not payload then return nil, err end
+        local server_chapter = payload.chapter
+        if type(server_chapter) == "table" then
+            if server_chapter.page_count then chapter.page_count = server_chapter.page_count end
+            chapter.is_read = server_chapter.is_read == true
+            chapter.last_page_read = server_chapter.last_page_read or 0
+            if (server_chapter.last_read_at or 0) > (chapter.last_read_at or 0) then
+                chapter.last_read_at = server_chapter.last_read_at
+            end
+        end
+        -- Local changes not pushed yet must win over the refreshed server state.
+        local pushes = Progress.pending_pushes()
+        if pushes and #pushes > 0 then
+            chapters_model.apply_pending({ chapter }, pushes)
+        end
+        source = PageSource.online(client, server, chapter.id, payload.pages)
     end
-    local page_count = #payload.pages
+    local page_count = source:count()
+    if page_count <= 0 then return nil, { kind = "no_pages" } end
     chapter.page_count = page_count
     local position
     local ok_pos, loaded_position = pcall(Progress.get_position, chapter.id)
@@ -180,17 +222,20 @@ local function prepare_chapter(client, server, chapter)
     local resume = reader_model.resume_position(chapter, page_count, position)
     pcall(pages.prune, server, chapter.id)
     return {
-        pages = payload.pages,
+        pages = source.kind == "online" and source.pages or nil,
         page_count = page_count,
         page = resume.page,
         offset = resume.offset,
+        page_source = source,
+        offline = source:is_offline(),
     }
 end
 
-local function load_paged_widget(client, server, chapter, page_list, page, max_w, max_h, fit)
-    local url = page_list[page + 1]
-    if not url then return nil, { kind = "malformed", message = "missing page url" } end
-    local path, download_err = pages.get(client, server, chapter.id, url)
+local function load_paged_widget(chapter, page_source, page, max_w, max_h, fit)
+    if not page_source then
+        return nil, { kind = "malformed", message = "missing page source" }
+    end
+    local path, download_err = page_source:get(page + 1)
     if not path then return nil, download_err end
     local widget, decode_err = decode_page_image(path, max_w, max_h, fit)
     if not widget then return nil, decode_err end
@@ -201,10 +246,8 @@ local function load_initial(client, server, chapter, prepared, mode, max_w, max_
     local page = reader_model.clamp_page(prepared.page, prepared.page_count)
     if mode == "strip" then
         local view = StripView.new{
-            client = client,
-            server = server,
             chapter = chapter,
-            pages = prepared.pages,
+            page_source = prepared.page_source,
             page_count = prepared.page_count,
             width = max_w,
             height = max_h,
@@ -223,10 +266,12 @@ local function load_initial(client, server, chapter, prepared, mode, max_w, max_
             offset = pos and pos.offset or 0,
             at_end = pos and pos.at_end or false,
             strip_view = view,
+            page_source = prepared.page_source,
+            offline = prepared.offline == true,
         }
     end
-    local widget, widget_err = load_paged_widget(client, server, chapter,
-        prepared.pages, page, max_w, max_h, fit)
+    local widget, widget_err = load_paged_widget(chapter, prepared.page_source,
+        page, max_w, max_h, fit)
     if not widget then return nil, widget_err end
     return {
         chapter = chapter,
@@ -236,6 +281,8 @@ local function load_initial(client, server, chapter, prepared, mode, max_w, max_
         offset = 0,
         at_end = prepared.page_count > 0 and page >= prepared.page_count - 1,
         image_widget = widget,
+        page_source = prepared.page_source,
+        offline = prepared.offline == true,
     }
 end
 
@@ -262,6 +309,8 @@ local function show(opts, client, groups, group_index, initial, settings, defaul
         group_index = group_index,
         chapter = initial.chapter,
         pages = initial.pages,
+        page_source = initial.page_source,
+        offline = initial.offline == true,
         page_count = initial.page_count,
         page = initial.page,
         offset = initial.offset or 0,
@@ -343,6 +392,7 @@ local function show(opts, client, groups, group_index, initial, settings, defaul
             UIManager:scheduleIn(0.35, state.preload_fn)
             return
         end
+        if state.offline or not state.pages then return end
         -- shortcut: prefetch runs on the UI thread; a slow link can stall taps
         -- for the next page download. Move it to a worker if that shows up.
         state.preload_fn = function()
@@ -466,15 +516,24 @@ local function show(opts, client, groups, group_index, initial, settings, defaul
         if state.push_enabled then
             local pending = Progress.pending_pushes()
             if pending and #pending > 0 then
-                local ok_run, result = pcall(loading.run, _("Saving progress…"), function()
-                    local pushed, remaining, flush_err = sync.flush(state.client)
-                    return { pushed = pushed, remaining = remaining, err = flush_err }
-                end)
-                if not ok_run then
-                    logger.warn("progress flush failed:", tostring(result))
+                local online = true
+                if type(state.client.isOnline) == "function" then
+                    local ok_online, connected = pcall(state.client.isOnline, state.client)
+                    if ok_online and connected == false then online = false end
+                end
+                if not online then
                     kept = #pending
-                elseif result and (result.remaining or 0) > 0 then
-                    kept = result.remaining
+                else
+                    local ok_run, result = pcall(loading.run, _("Saving progress…"), function()
+                        local pushed, remaining, flush_err = sync.flush(state.client)
+                        return { pushed = pushed, remaining = remaining, err = flush_err }
+                    end)
+                    if not ok_run then
+                        logger.warn("progress flush failed:", tostring(result))
+                        kept = #pending
+                    elseif result and (result.remaining or 0) > 0 then
+                        kept = result.remaining
+                    end
                 end
             end
         end
@@ -690,12 +749,9 @@ local function show(opts, client, groups, group_index, initial, settings, defaul
         if state.closed or state.closing then return end
         local target = reader_model.clamp_page(new_page, state.page_count)
         if target == state.page then return end
-        local url = state.pages[target + 1]
-        if not url then return end
-        local chapter = state.chapter
+        if not state.page_source then return end
         local ok_run, result, err = pcall(loading.run, _("Loading page…"), function()
-            local path, download_err = pages.get(state.client, state.server,
-                chapter.id, url)
+            local path, download_err = state.page_source:get(target + 1)
             if not path then return nil, download_err end
             local widget, decode_err = decode_page_image(path, width, height,
                 state.settings.fit)
@@ -751,7 +807,9 @@ local function show(opts, client, groups, group_index, initial, settings, defaul
         local fit = state.settings.fit
         local chapter = target.chapter
         local ok_run, result, err = pcall(loading.run, _("Loading chapter…"), function()
-            local prepared, prep_err = prepare_chapter(state.client, state.server, chapter)
+            local prepared, prep_err = prepare_chapter(state.client, state.server, chapter, {
+                source_id = state.source_id, manga_id = state.manga_id,
+            })
             if not prepared then return nil, prep_err end
             return load_initial(state.client, state.server, chapter, prepared,
                 mode, width, height, fit)
@@ -789,6 +847,8 @@ local function show(opts, client, groups, group_index, initial, settings, defaul
         state.chapter = chapter
         state.group_index = index
         state.pages = result.pages
+        state.page_source = result.page_source
+        state.offline = result.offline == true
         state.page_count = result.page_count
         state.page = result.page
         state.offset = result.offset or 0
@@ -911,8 +971,8 @@ local function show(opts, client, groups, group_index, initial, settings, defaul
         local target = reader_model.clamp_page(state.page, state.page_count)
         local fit = target_fit or state.settings.fit
         local ok_run, widget, err = pcall(loading.run, _("Loading page…"), function()
-            return load_paged_widget(state.client, state.server, state.chapter,
-                state.pages, target, width, height, fit)
+            return load_paged_widget(state.chapter, state.page_source,
+                target, width, height, fit)
         end)
         if not ok_run then
             logger.warn("could not reload page fit:", tostring(widget))
@@ -959,15 +1019,17 @@ local function show(opts, client, groups, group_index, initial, settings, defaul
         end
         local target_page = reader_model.clamp_page(state.page, state.page_count)
         local chapter = state.chapter
-        local pages_list = state.pages
         local page_count = state.page_count
         local fit = (target_settings or state.settings).fit
         local ok_run, loaded, err = pcall(loading.run, _("Switching reader…"), function()
             return load_initial(state.client, state.server, chapter, {
-                pages = pages_list,
+                pages = state.page_source and state.page_source.kind == "online"
+                    and state.page_source.pages or state.pages,
+                page_source = state.page_source,
                 page_count = page_count,
                 page = target_page,
                 offset = 0,
+                offline = state.offline,
             }, new_mode, width, height, fit)
         end)
         if not ok_run then
@@ -1001,6 +1063,9 @@ local function show(opts, client, groups, group_index, initial, settings, defaul
             screen[1] = loaded.image_widget
         end
         if target_settings then state.settings = target_settings end
+        state.page_source = loaded.page_source or state.page_source
+        state.offline = loaded.offline == true
+        state.pages = loaded.pages
         state.mode = new_mode
         state.page = loaded.page
         state.offset = loaded.offset or 0
@@ -1299,7 +1364,10 @@ function M.open(opts)
     local settings, defaults = resolve_reader_settings(manga, opts.source)
     local width, height = Screen:getWidth(), Screen:getHeight()
     local ok_run, result, err = pcall(loading.run, _("Loading chapter…"), function()
-        local prepared, prep_err = prepare_chapter(client, server, chapter)
+        local prepared, prep_err = prepare_chapter(client, server, chapter, {
+            source_id = source_id_for(manga, opts.source),
+            manga_id = manga_id_for(manga),
+        })
         if not prepared then return nil, prep_err end
         return load_initial(client, server, chapter, prepared, settings.mode,
             width, height, settings.fit)

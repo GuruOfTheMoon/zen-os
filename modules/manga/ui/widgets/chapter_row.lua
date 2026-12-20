@@ -1,5 +1,7 @@
 -- Two-line chapter row: title + read marker on top, scanlator/date/versions
--- below. Tap and hold callbacks receive the chapter group.
+-- below. Tap and hold callbacks receive the chapter group. An optional
+-- download state/label sits at the right of the meta line; tapping it calls
+-- on_download(group) instead of on_tap(group).
 local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local Font = require("ui/font")
@@ -7,10 +9,23 @@ local Geom = require("ui/geometry")
 local GestureRange = require("ui/gesturerange")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local TextWidget = require("ui/widget/textwidget")
+local icons = require("common/inline_icon_map")
+local _ = require("gettext")
 
 local Screen = Device.screen
 
 local ChapterRow = InputContainer:extend{}
+
+local function download_label(download)
+    if type(download) ~= "table" then return icons.download end
+    if download.state == "queued" then return _("Queued") end
+    if download.state == "downloading" then
+        local percent = tonumber(download.percent) or 0
+        return percent > 0 and (tostring(math.floor(percent)) .. "%") or _("Starting…")
+    end
+    if download.state == "done" then return _("Downloaded") end
+    return _("Failed")
+end
 
 function ChapterRow:init()
     local width, height = self.width, self.height
@@ -20,6 +35,19 @@ function ChapterRow:init()
     local marker_w = Screen:scaleBySize(34)
     local content_w = math.max(1, width - pad_x * 2)
     self._pad_x = pad_x
+    self._download = nil
+    self._download_zone_w = 0
+    if type(self.on_download) == "function" then
+        self._download = TextWidget:new{
+            text = download_label(self.download),
+            face = Font:getFace("smallinfofont", 15),
+            fgcolor = Blitbuffer.COLOR_DARK_GRAY,
+            padding = 0,
+        }
+        local label_w = self._download:getSize().w
+        self._download_zone_w = math.max(label_w + Screen:scaleBySize(16),
+            Screen:scaleBySize(56))
+    end
     self._title = TextWidget:new{
         text = self.title or "",
         face = Font:getFace("cfont", 19),
@@ -35,11 +63,16 @@ function ChapterRow:init()
             bold = true,
             padding = 0,
         } or nil
+    local meta_w = content_w
+    if self._download_zone_w > 0 then
+        meta_w = math.max(1, content_w - math.min(content_w - 1,
+            self._download_zone_w + gap))
+    end
     self._meta = TextWidget:new{
         text = self.meta or "",
         face = Font:getFace("smallinfofont", 14),
         fgcolor = Blitbuffer.COLOR_DARK_GRAY,
-        max_width = content_w,
+        max_width = meta_w,
         truncate_with_ellipsis = true,
         padding = 0,
     }
@@ -66,11 +99,26 @@ function ChapterRow:paintTo(bb, x, y)
             top + math.floor((title_size.h - marker_size.h) / 2))
     end
     self._meta:paintTo(bb, x + pad_x, top + title_size.h + inner_gap)
+    if self._download then
+        local download_size = self._download:getSize()
+        self._download:paintTo(bb,
+            x + self.dimen.w - pad_x - download_size.w,
+            top + title_size.h + inner_gap
+                + math.floor((meta_size.h - download_size.h) / 2))
+    end
     bb:paintRect(x + pad_x, y + self.dimen.h - 1,
         math.max(1, self.dimen.w - 2 * pad_x), 1, Blitbuffer.COLOR_LIGHT_GRAY)
 end
 
-function ChapterRow:onTap()
+function ChapterRow:onTap(_, ges)
+    if self._download_zone_w > 0 and type(self.on_download) == "function"
+            and ges and ges.pos and type(ges.pos.x) == "number" then
+        local relative_x = ges.pos.x - (self.dimen.x or 0)
+        if relative_x >= self.dimen.w - self._download_zone_w then
+            self.on_download(self.group)
+            return true
+        end
+    end
     if type(self.on_tap) == "function" then self.on_tap(self.group) end
     return true
 end

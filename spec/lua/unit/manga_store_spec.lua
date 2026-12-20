@@ -11,13 +11,16 @@ describe("manga store", function()
         "modules/manga/store/library",
         "modules/manga/store/progress",
         "modules/manga/store/reader_settings",
+        "modules/manga/store/downloads",
         "modules/manga/sync",
+        "modules/manga/downloads/manager",
     }
 
     local test_dir, db_path
     local original_storage, original_logger
     local warnings
-    local db, sources, library, progress, reader_settings, sync
+    local db, sources, library, progress, reader_settings, downloads, sync, manager
+    local saved_plugin
 
     local function remove_tree(directory)
         for name in lfs.dir(directory) do
@@ -39,7 +42,9 @@ describe("manga store", function()
         library = require(STORE_MODULES[3])
         progress = require(STORE_MODULES[4])
         reader_settings = require(STORE_MODULES[5])
-        sync = require(STORE_MODULES[6])
+        downloads = require(STORE_MODULES[6])
+        sync = require(STORE_MODULES[7])
+        manager = require(STORE_MODULES[8])
     end
 
     local function mock_client(handler)
@@ -82,6 +87,7 @@ describe("manga store", function()
     before_each(function()
         original_storage = package.loaded["datastorage"]
         original_logger = package.loaded["common/zen_logger"]
+        saved_plugin = _G.__ZEN_UI_PLUGIN
         warnings = {}
         ZenSpec.replace("common/zen_logger", {
             new = function(name)
@@ -97,6 +103,7 @@ describe("manga store", function()
         assert(lfs.mkdir(test_dir))
         ZenSpec.replace("datastorage", {
             getSettingsDir = function() return test_dir end,
+            getDataDir = function() return test_dir end,
         })
         unload_store()
         db_path = test_dir .. "/manga.sqlite3"
@@ -112,6 +119,7 @@ describe("manga store", function()
         unload_store()
         package.loaded["datastorage"] = original_storage
         package.loaded["common/zen_logger"] = original_logger
+        _G.__ZEN_UI_PLUGIN = saved_plugin
         if lfs.attributes(test_dir, "mode") == "directory" then
             remove_tree(test_dir)
         end
@@ -147,8 +155,10 @@ describe("manga store", function()
                 "auto_advance", "updated_at",
             },
             manga_downloads = {
-                "chapter_id", "library_id", "state", "percent", "path", "bytes",
-                "error", "updated_at",
+                "chapter_id", "library_id", "source_id", "manga_id",
+                "series_title", "chapter_title", "chapter_number", "scanlator",
+                "author", "language", "state", "percent", "path", "bytes",
+                "error", "page_count", "created_at", "updated_at", "finished_at",
             },
             manga_sources = {
                 "source_id", "name", "lang", "icon_url", "supports_latest",
@@ -196,7 +206,11 @@ describe("manga store", function()
         assert.are.equal("INTEGER", settings_types.updated_at)
         local download_types = types_of(conn, "manga_downloads")
         assert.are.equal("TEXT", download_types.chapter_id)
+        assert.are.equal("TEXT", download_types.source_id)
+        assert.are.equal("REAL", download_types.chapter_number)
+        assert.are.equal("TEXT", download_types.state)
         assert.are.equal("INTEGER", download_types.bytes)
+        assert.are.equal("INTEGER", download_types.finished_at)
         local source_types = types_of(conn, "manga_sources")
         assert.are.equal("TEXT", source_types.source_id)
         assert.are.equal("INTEGER", source_types.supports_latest)
@@ -727,6 +741,133 @@ WHERE source_id = ?
         assert.are.same(defaults, fallback)
     end)
 
+    it("queues downloads, tracks progress and finishes with CBZ metadata", function()
+        local row, queued = downloads.queue({
+            chapter_id = "ch1", library_id = 7, source_id = "s1", manga_id = "m1",
+            series_title = "Series One", chapter_title = "Ch. 1", chapter_number = 1,
+            scanlator = "official", author = "Author", language = "en",
+        }, 100)
+        assert.is_true(queued)
+        assert.are.equal("ch1", row.chapter_id)
+        assert.are.equal(7, row.library_id)
+        assert.are.equal("queued", row.state)
+        assert.are.equal(0, row.percent)
+        assert.are.equal(100, row.created_at)
+
+        local again, again_queued = downloads.queue({ chapter_id = "ch1" }, 101)
+        assert.is_false(again_queued)
+        assert.are.equal("queued", again.state)
+        assert.are.equal("Series One", again.series_title)
+
+        local row2, queued2 = downloads.queue({
+            chapter_id = "ch2", source_id = "s1", manga_id = "m1",
+            series_title = "Series One", chapter_title = "Ch. 2", chapter_number = 2,
+        }, 102)
+        assert.is_true(queued2)
+        assert.are.equal("ch2", row2.chapter_id)
+        assert.are.equal(2, row2.chapter_number)
+
+        local list = downloads.list()
+        assert.are.equal("ch1", list[1].chapter_id)
+        assert.are.equal("ch2", list[2].chapter_id)
+
+        assert.is_true(downloads.mark_downloading("ch1", 110))
+        assert.is_true(downloads.set_progress("ch1", 55, 20, 120))
+        local active = downloads.get("ch1")
+        assert.are.equal("downloading", active.state)
+        assert.are.equal(55, active.percent)
+        assert.are.equal(20, active.page_count)
+
+        local path = "/library/Manga/Series One - Ch. 1.cbz"
+        assert.is_true(downloads.set_done("ch1", path, 12345, 20, 130))
+        local done = downloads.get("ch1")
+        assert.are.equal("done", done.state)
+        assert.are.equal(100, done.percent)
+        assert.are.equal(path, done.path)
+        assert.are.equal(12345, done.bytes)
+        assert.are.equal(20, done.page_count)
+        assert.are.equal(130, done.finished_at)
+        assert.is_nil(done.error)
+
+        local done_again, requeued = downloads.queue({ chapter_id = "ch1" }, 140)
+        assert.is_false(requeued)
+        assert.are.equal("done", done_again.state)
+        assert.are.equal(path, done_again.path)
+
+        assert.is_true(downloads.set_error("ch2", "Offline", 150))
+        local failed = downloads.get("ch2")
+        assert.are.equal("error", failed.state)
+        assert.are.equal("Offline", failed.error)
+        assert.is_nil(failed.finished_at)
+
+        local retried, retried_queued = downloads.queue({
+            chapter_id = "ch2", source_id = "s1", manga_id = "m1",
+            series_title = "Series One", chapter_title = "Ch. 2", chapter_number = 2,
+        }, 160)
+        assert.is_true(retried_queued)
+        assert.are.equal("queued", retried.state)
+        assert.is_nil(retried.error)
+        assert.is_nil(retried.path)
+        assert.are.equal(160, retried.created_at)
+        assert.are.equal(0, retried.percent)
+
+        local map = downloads.map()
+        assert.are.equal("done", map.ch1.state)
+        assert.are.equal("queued", map.ch2.state)
+
+        -- A server/series change for the same numeric chapter id must requeue
+        -- instead of reusing another server's finished download.
+        local mismatch, mismatch_queued = downloads.queue({
+            chapter_id = "ch1", source_id = "s2", manga_id = "m2",
+            series_title = "Other Series", chapter_title = "Ch. 1",
+        }, 170)
+        assert.is_true(mismatch_queued)
+        assert.are.equal("queued", mismatch.state)
+        assert.are.equal("s2", mismatch.source_id)
+
+        assert.is_true(downloads.remove("ch2"))
+        assert.is_nil(downloads.get("ch2"))
+    end)
+
+    it("orders active downloads first and validates input", function()
+        downloads.queue({ chapter_id = "a" }, 1)
+        downloads.queue({ chapter_id = "b" }, 2)
+        downloads.mark_downloading("a", 3)
+        downloads.set_done("a", "/x/a.cbz", 10, 1, 4)
+        downloads.set_error("b", "Boom", 5)
+        downloads.queue({ chapter_id = "c" }, 6)
+        local list = downloads.list()
+        assert.are.same({ "c", "b", "a" }, {
+            list[1].chapter_id, list[2].chapter_id, list[3].chapter_id,
+        })
+
+        local row, err = downloads.queue({})
+        assert.is_nil(row)
+        assert.matches("chapter_id", err)
+        row, err = downloads.queue("nope")
+        assert.is_nil(row)
+        assert.matches("metadata", err)
+        local ok
+        ok, err = downloads.mark_downloading(nil)
+        assert.is_nil(ok)
+        assert.matches("chapter id", err)
+        ok, err = downloads.set_progress("a", 10, -1)
+        assert.is_nil(ok)
+        assert.matches("page count", err)
+        ok, err = downloads.set_done("a", "", 0)
+        assert.is_nil(ok)
+        assert.matches("path", err)
+        ok, err = downloads.set_error("a", "")
+        assert.is_true(ok)
+        assert.are.equal("Download failed", downloads.get("a").error)
+        ok, err = downloads.remove(nil)
+        assert.is_nil(ok)
+        assert.matches("chapter id", err)
+
+        assert.is_true(downloads.set_progress("missing", 50))
+        assert.is_nil(downloads.get("missing"))
+    end)
+
     it("queues read-state pushes oldest first and clears them", function()
         assert.is_true(progress.enqueue_push("ch-b", false, 4, 200))
         assert.is_true(progress.enqueue_push("ch-a", true, 0, 100))
@@ -831,6 +972,16 @@ WHERE source_id = ?
                 name TEXT
             );
             INSERT INTO manga_sources (source_id, name) VALUES ('s1', 'Old Source');
+            CREATE TABLE manga_downloads (
+                chapter_id TEXT PRIMARY KEY,
+                library_id INTEGER,
+                state TEXT,
+                percent INTEGER,
+                path TEXT,
+                bytes INTEGER,
+                error TEXT,
+                updated_at INTEGER
+            );
         ]])
         raw:close()
 
@@ -849,6 +1000,14 @@ WHERE source_id = ?
         assert.is_false(source.is_nsfw)
         assert.is_false(source.supports_latest)
 
+        local old_download, queued = downloads.queue({
+            chapter_id = "old-ch", source_id = "s1", manga_id = "m1",
+            series_title = "Old Series", chapter_title = "Ch. 1",
+        }, 200)
+        assert.is_true(queued)
+        assert.are.equal("Old Series", old_download.series_title)
+        assert.are.equal(200, old_download.created_at)
+
         local conn, err = db.open(db_path)
         assert.is_nil(err)
         local result = conn:exec("PRAGMA table_info(manga_library)")
@@ -860,6 +1019,18 @@ WHERE source_id = ?
             "chapters_read",
         }) do
             assert.is_true(names[name], name)
+        end
+        local download_result = conn:exec("PRAGMA table_info(manga_downloads)")
+        local download_names = {}
+        for index = 1, #download_result[2] do
+            download_names[download_result[2][index]] = true
+        end
+        for _i, name in ipairs({
+            "source_id", "manga_id", "series_title", "chapter_title",
+            "chapter_number", "scanlator", "author", "language", "page_count",
+            "created_at", "finished_at",
+        }) do
+            assert.is_true(download_names[name], name)
         end
         db.close(conn)
     end)
@@ -994,5 +1165,360 @@ WHERE source_id = ?
         assert.is_nil(err)
         assert.are.equal(0, calls)
         assert.are.same({}, progress.pending_pushes())
+    end)
+end)
+
+describe("manga download manager", function()
+    local STORE_MODULES = {
+        "modules/manga/store/db",
+        "modules/manga/store/downloads",
+        "modules/manga/downloads/manager",
+    }
+    local test_dir, db, downloads, manager, Paths
+    local saved_plugin, saved_storage, saved_logger, saved_job
+    local behavior, spawned, scheduled, terminated, next_pid
+    local standby_prevented, standby_allowed
+    local server
+
+    local function write_file(path, content)
+        local file = assert(io.open(path, "wb"))
+        file:write(content)
+        file:close()
+        return path
+    end
+
+    local function unload()
+        for _i, name in ipairs(STORE_MODULES) do ZenSpec.unload(name) end
+    end
+
+    local function load()
+        db = require(STORE_MODULES[1])
+        downloads = require(STORE_MODULES[2])
+        manager = require(STORE_MODULES[3])
+    end
+
+    local function hooks()
+        return {
+            spawn = function(fn)
+                next_pid = next_pid + 1
+                spawned[next_pid] = { fn = fn, done = false }
+                return next_pid
+            end,
+            is_done = function(pid)
+                return spawned[pid] ~= nil and spawned[pid].done == true
+            end,
+            terminate = function(pid)
+                if spawned[pid] then
+                    spawned[pid].done = true
+                    terminated[pid] = true
+                end
+            end,
+            reap = function() return true end,
+            schedule = function(delay, fn)
+                scheduled[#scheduled + 1] = { delay = delay, fn = fn }
+            end,
+            prevent_standby = function()
+                standby_prevented = standby_prevented + 1
+            end,
+            allow_standby = function()
+                standby_allowed = standby_allowed + 1
+            end,
+            now = function() return 5000 end,
+        }
+    end
+
+    local function run_child(pid)
+        local child = assert(spawned[pid], "no child process " .. tostring(pid))
+        child.fn()
+        child.done = true
+    end
+
+    local function chapter(id)
+        return { id = id, chapter_number = 1, name = "Ch. 1", scanlator = "official" }
+    end
+
+    local function enqueue(id, opts)
+        opts = opts or {}
+        return manager.enqueue{
+            server = opts.server or server,
+            manga = {
+                id = "m1", source_id = "s1", title = "Series", author = "Author",
+            },
+            chapter = chapter(id),
+            library_id = opts.library_id,
+        }
+    end
+
+    before_each(function()
+        saved_plugin = _G.__ZEN_UI_PLUGIN
+        saved_storage = package.loaded["datastorage"]
+        saved_logger = package.loaded["common/zen_logger"]
+        saved_job = { loaded = package.loaded["modules/manga/downloads/job"],
+            preload = package.preload["modules/manga/downloads/job"] }
+        behavior, spawned, scheduled, terminated, next_pid = {}, {}, {}, {}, 0
+        standby_prevented, standby_allowed = 0, 0
+        test_dir = os.tmpname()
+        os.remove(test_dir)
+        assert(lfs.mkdir(test_dir))
+        ZenSpec.replace("common/zen_logger", {
+            new = function() return { warn = function() end } end,
+        })
+        ZenSpec.replace("datastorage", {
+            getSettingsDir = function() return test_dir end,
+            getDataDir = function() return test_dir end,
+        })
+        server = { base_url = "https://manga.example", auth_mode = "none" }
+        _G.__ZEN_UI_PLUGIN = {
+            config = { manga = { downloads = { directory = test_dir .. "/library" } } },
+        }
+        local fake_job = {
+            run = function(opts, progress)
+                progress({ state = "downloading", percent = 10, page = 0, pages = 2 })
+                if behavior[opts.chapter_id] == "error" then
+                    return nil, { kind = "offline", message = "offline" }
+                end
+                if behavior[opts.chapter_id] == "write_then_error" then
+                    write_file(opts.destination, "CBZ")
+                    write_file(opts.destination .. ".part", "partial")
+                    return nil, { kind = "network", message = "after write" }
+                end
+                write_file(opts.destination, "CBZ")
+                progress({ state = "downloading", percent = 100, page = 2, pages = 2 })
+                return { path = opts.destination, bytes = 3, page_count = 2 }
+            end,
+        }
+        package.loaded["modules/manga/downloads/job"] = fake_job
+        package.preload["modules/manga/downloads/job"] = function() return fake_job end
+        unload()
+        load()
+        Paths = require("modules/manga/downloads/paths")
+        assert(Paths.ensure_dir(test_dir .. "/library"))
+        manager._hooks = hooks()
+        manager._reset()
+    end)
+
+    after_each(function()
+        if db and type(db.close) == "function" then pcall(db.close) end
+        unload()
+        if saved_job.loaded ~= nil then
+            package.loaded["modules/manga/downloads/job"] = saved_job.loaded
+        else
+            package.loaded["modules/manga/downloads/job"] = nil
+        end
+        package.preload["modules/manga/downloads/job"] = saved_job.preload
+        package.loaded["datastorage"] = saved_storage
+        package.loaded["common/zen_logger"] = saved_logger
+        _G.__ZEN_UI_PLUGIN = saved_plugin
+        if test_dir and lfs.attributes(test_dir, "mode") == "directory" then
+            Paths.remove_tree(test_dir)
+        end
+    end)
+
+    it("runs a job, reports progress and completes with a library CBZ", function()
+        local notified = 0
+        local unsubscribe = manager.subscribe(function() notified = notified + 1 end)
+        local row, queued = enqueue("ch1")
+        assert.is_true(queued)
+        assert.are.equal("downloading", row.state)
+        assert.are.equal(1, next_pid)
+        assert.are.equal(1, manager._snapshot().active)
+        assert.are.equal(0, manager._snapshot().pending)
+        local expected = test_dir .. "/library/Series - Ch. 1.cbz"
+        assert.are.equal("ch1", manager._snapshot().reserved[expected])
+        assert.is_true(notified >= 1)
+        assert.are.equal(1, standby_prevented)
+        assert.are.equal(0, standby_allowed)
+
+        -- A child status update is applied without finishing the job.
+        write_file(Paths.status_path("ch1"),
+            '{"state":"downloading","percent":42,"page":1,"pages":3}')
+        manager._tick()
+        local active = downloads.get("ch1")
+        assert.are.equal("downloading", active.state)
+        assert.are.equal(42, active.percent)
+        assert.are.equal(3, active.page_count)
+        assert.is_true(notified >= 2)
+
+        run_child(1)
+        manager._tick()
+        local done = downloads.get("ch1")
+        assert.are.equal("done", done.state)
+        assert.are.equal(expected, done.path)
+        assert.are.equal(3, done.bytes)
+        assert.are.equal(2, done.page_count)
+        assert.are.equal("file", lfs.attributes(expected, "mode"))
+        assert.are.equal(0, manager._snapshot().active)
+        assert.is_nil(next(manager._snapshot().reserved))
+        assert.are.equal(1, standby_prevented)
+        assert.are.equal(1, standby_allowed)
+        assert.is_nil(lfs.attributes(Paths.status_path("ch1"), "mode"))
+        assert.is_nil(lfs.attributes(Paths.temp_dir("ch1"), "mode"))
+
+        local again, again_queued = enqueue("ch1")
+        assert.is_false(again_queued)
+        assert.are.equal("done", again.state)
+        assert.are.equal(1, next_pid)
+
+        local bad, bad_err = enqueue("nocfg", { server = { base_url = "" } })
+        assert.is_nil(bad)
+        assert.matches("not configured", bad_err)
+        bad, bad_err = manager.enqueue{ server = server, manga = { title = "S" }, chapter = {} }
+        assert.is_nil(bad)
+        assert.matches("no id", bad_err)
+        unsubscribe()
+        local before = notified
+        manager._tick()
+        assert.are.equal(before, notified)
+    end)
+
+    it("runs at most two jobs and starts queued jobs as slots free up", function()
+        enqueue("ch1")
+        enqueue("ch2")
+        enqueue("ch3")
+        assert.are.equal(2, next_pid)
+        assert.are.equal(2, manager._snapshot().active)
+        assert.are.equal(1, manager._snapshot().pending)
+
+        run_child(1)
+        manager._tick()
+        assert.are.equal(3, next_pid)
+        assert.are.equal(2, manager._snapshot().active)
+        assert.are.equal(0, manager._snapshot().pending)
+        assert.are.equal("done", downloads.get("ch1").state)
+        assert.are.equal("downloading", downloads.get("ch2").state)
+        assert.are.equal("downloading", downloads.get("ch3").state)
+
+        run_child(2)
+        run_child(3)
+        manager._tick()
+        assert.are.equal(0, manager._snapshot().active)
+        local paths = {}
+        for _i, id in ipairs({ "ch1", "ch2", "ch3" }) do
+            assert.are.equal("done", downloads.get(id).state)
+            paths[#paths + 1] = downloads.get(id).path
+            assert.are.equal("file", lfs.attributes(paths[#paths], "mode"))
+        end
+        table.sort(paths)
+        assert.are.same({
+            test_dir .. "/library/Series - Ch. 1 [ch2].cbz",
+            test_dir .. "/library/Series - Ch. 1 [ch3].cbz",
+            test_dir .. "/library/Series - Ch. 1.cbz",
+        }, paths)
+    end)
+
+    it("records errors, retries failures and removes active or finished rows", function()
+        -- A CBZ written just before the child failed must not stay behind.
+        behavior.orphan = "write_then_error"
+        enqueue("orphan")
+        run_child(next_pid)
+        manager._tick()
+        local orphan = downloads.get("orphan")
+        assert.are.equal("error", orphan.state)
+        local orphan_path = test_dir .. "/library/Series - Ch. 1.cbz"
+        assert.is_nil(lfs.attributes(orphan_path, "mode"))
+        assert.is_nil(lfs.attributes(orphan_path .. ".part", "mode"))
+        assert.are.equal(0, manager._snapshot().active)
+        assert.is_nil(next(manager._snapshot().reserved))
+        manager.remove("orphan")
+
+        behavior.bad = "error"
+        enqueue("bad")
+        run_child(next_pid)
+        manager._tick()
+        local failed = downloads.get("bad")
+        assert.are.equal("error", failed.state)
+        assert.matches("Offline", failed.error)
+        assert.are.equal(0, manager._snapshot().active)
+        assert.is_nil(next(manager._snapshot().reserved))
+        local failed_path = test_dir .. "/library/Series - Ch. 1.cbz"
+        assert.is_nil(lfs.attributes(failed_path, "mode"))
+
+        behavior.bad = nil
+        local retried, retry_queued = manager.retry("bad", server)
+        assert.is_true(retry_queued)
+        assert.are.equal("downloading", retried.state)
+        run_child(next_pid)
+        manager._tick()
+        assert.are.equal("done", downloads.get("bad").state)
+        assert.are.equal("file", lfs.attributes(failed_path, "mode"))
+
+        -- A finished row whose CBZ disappeared is reconciled and can be retried.
+        os.remove(failed_path)
+        local reconciled = manager.map()["bad"]
+        assert.are.equal("error", reconciled.state)
+        assert.matches("missing", reconciled.error)
+        local re_done, re_queued = manager.retry("bad", server)
+        assert.is_true(re_queued)
+        assert.are.equal("downloading", re_done.state)
+        run_child(next_pid)
+        manager._tick()
+        assert.are.equal("done", downloads.get("bad").state)
+        assert.are.equal("file", lfs.attributes(failed_path, "mode"))
+
+        -- Removing an error row must not delete a CBZ that exists at its old path.
+        local keep_path = test_dir .. "/library/user-book.cbz"
+        write_file(keep_path, "book")
+        downloads.queue({ chapter_id = "keep", source_id = "s1", manga_id = "m1" }, 7000)
+        downloads.set_done("keep", keep_path, 4, 1, 7001)
+        downloads.set_error("keep", "The downloaded file is missing.", 7002)
+        assert.is_true(manager.remove("keep"))
+        assert.are.equal("file", lfs.attributes(keep_path, "mode"))
+        os.remove(keep_path)
+
+        assert.is_true(manager.remove("bad"))
+        assert.is_nil(downloads.get("bad"))
+        assert.is_nil(lfs.attributes(failed_path, "mode"))
+
+        enqueue("slow")
+        local pid = next_pid
+        local destination = next(manager._snapshot().reserved)
+        write_file(destination, "partial")
+        assert.is_true(manager.remove("slow"))
+        assert.is_true(terminated[pid])
+        assert.are.equal(0, manager._snapshot().active)
+        assert.is_nil(downloads.get("slow"))
+        assert.is_nil(lfs.attributes(destination, "mode"))
+
+        enqueue("q1")
+        enqueue("q2")
+        enqueue("q3")
+        assert.are.equal(1, manager._snapshot().pending)
+        assert.is_true(manager.remove("q3"))
+        assert.is_nil(downloads.get("q3"))
+        assert.are.equal(0, manager._snapshot().pending)
+        manager.remove("q1")
+        manager.remove("q2")
+    end)
+
+    it("recovers interrupted and missing downloads on startup", function()
+        downloads.queue({ chapter_id = "interrupted", series_title = "S" }, 1)
+        downloads.mark_downloading("interrupted", 2)
+        downloads.queue({ chapter_id = "missing", series_title = "S" }, 3)
+        downloads.set_done("missing", test_dir .. "/library/gone.cbz", 10, 1, 4)
+        local ok_path = test_dir .. "/library/ok.cbz"
+        write_file(ok_path, "CBZ")
+        downloads.queue({ chapter_id = "ok", series_title = "S" }, 5)
+        downloads.set_done("ok", ok_path, 3, 1, 6)
+
+        assert.is_true(Paths.ensure_dir(Paths.temp_dir("interrupted")))
+        write_file(Paths.temp_dir("interrupted") .. "/0001.jpg", "page")
+        write_file(Paths.status_path("interrupted"), '{"state":"downloading"}')
+
+        manager._reset()
+        manager.ensure_started()
+        local interrupted = downloads.get("interrupted")
+        assert.are.equal("error", interrupted.state)
+        assert.matches("interrupted", interrupted.error)
+        local missing = downloads.get("missing")
+        assert.are.equal("error", missing.state)
+        assert.matches("missing", missing.error)
+        assert.are.equal("done", downloads.get("ok").state)
+        assert.is_nil(lfs.attributes(Paths.temp_dir("interrupted"), "mode"))
+        assert.is_nil(lfs.attributes(Paths.status_path("interrupted"), "mode"))
+
+        enqueue("fresh")
+        run_child(next_pid)
+        manager._tick()
+        assert.are.equal("done", downloads.get("fresh").state)
     end)
 end)

@@ -1,9 +1,9 @@
 # ZenOS Manga Tab — Implementation Plan
 
-**Status:** Approved — M0–M5 complete (server live-validated; Manga tab, browse + filters/sort/search, series detail, grouped chapter list, favorites library, read-state push, paged RTL reader, long-strip reader and per-series reader settings implemented), M6 next
+**Status:** Approved — M0–M6 complete (server live-validated; Manga tab, browse + filters/sort/search, series detail, grouped chapter list, favorites library, read-state push, paged RTL reader, long-strip reader, per-series reader settings, download queue + CBZ library export + offline reading implemented), M7 next
 **Target:** Kindle Basic (11th gen, 2024) — 6", 1072×1448 e-ink, touch-only
 **Backend:** self-hosted Suwayomi-Server, reached over the LAN
-**Deliverable:** a new **Manga** navbar tab that opens an online manga browser with browse → search → detail → read → favorite → (later) download, modelled on Usagi
+**Deliverable:** a new **Manga** navbar tab that opens an online manga browser with browse → search → detail → read → favorite → download → read offline, modelled on Usagi
 
 ---
 
@@ -54,11 +54,11 @@ Setup for you (server side, one-time):
 
 ## 4. Scope
 
-### In scope (v1 = milestones M0–M5)
-Source picker, populate/latest browse grid, per-source filters + sort, search, series detail, chapter list, favorites library, paged RTL reader, long-strip reader, progress + read-state sync, EN/DE UI strings, settings section, tests.
+### In scope (v1 = milestones M0–M6)
+Source picker, populate/latest browse grid, per-source filters + sort, search, series detail, chapter list, favorites library, paged RTL reader, long-strip reader, progress + read-state sync, download queue, CBZ library export + offline reading, settings section, tests.
 
-### Later (M6–M7)
-CBZ downloads + offline reading, download queue, per-source preference (e.g. language), source update feeds, NSFW gating, optional library mirror, extension management.
+### Later (M7)
+Per-source preference (e.g. language), source update feeds, NSFW gating, optional library mirror, extension management; final settings polish, DE translations, performance pass, docs and golden screenshots.
 
 ### Non-goals (explicitly not built)
 Hosting extensions on the Kindle, accounts/trackers (MAL/AniList), Suwayomi's own library UI, comments, notifications.
@@ -98,14 +98,20 @@ modules/manga/
   store/sources.lua         cached source list, last source, filter state
   cache/covers.lua          cover download + on-disk/buffer cache
   cache/pages.lua           page fetch, temp dir, LRU eviction
-  cache/cbz.lua             CBZ writer + library placement (M6)
+  cache/cbz.lua             stored CBZ writer/reader + ComicInfo + zip comment
+  cache/page_source.lua     online/offline page access for the reader
+  downloads/naming.lua      safe CBZ filenames
+  downloads/paths.lua       library download destination + temp/status files
+  downloads/job.lua         one chapter download + CBZ pack job
+  downloads/manager.lua     child-process queue, status polls, recovery
+  store/downloads.lua       manga_downloads CRUD
   ui/sources_screen.lua
   ui/browse_screen.lua
   ui/detail_screen.lua
   ui/chapters_screen.lua
   ui/reader_screen.lua
   ui/library_screen.lua
-  ui/downloads_screen.lua   (M6)
+  ui/downloads_screen.lua
   ui/widgets/               manga_cell, chip_row, sort_chip, cover, toolbar, empty_state, spinner
 modules/settings/sections/manga_settings.lua
 ```
@@ -182,6 +188,16 @@ Fixtures: `spec/fixtures/suwayomi/{inputs.json,chapters_manga1.json,pages_chapte
 - Mode switch: paged page 2/18 → strip 2/18 and back to paged 2/18; LTR swaps tap zones; Fit page fits the tall image inside the screen; HUD Reset clears the per-series override and returns to paged defaults.
 - End of chapter: seeded last-page position; reaching the bottom shows `End of chapter` (Next chapter opens Ch. 2) or, with Auto-advance on, opens Ch. 2 directly.
 
+### 6.5 M6 live validation results (2026-12-20)
+
+- Atsumaru “The Former Pastor’s Otherworldly Life” Ch. 9 (125 pages, 800×1500 JPEG slices) downloaded through the child-process queue: progress 5→96% then done; CBZ 15.5 MB, 126 entries (125 stored pages + `ComicInfo.xml`), flat JSON zip comment `{"source_id":"2327480808438768017","manga_id":"190","chapter_id":"5697"}`, stored compression method 0 on every entry, zip integrity OK.
+- Ch. 2 (13 pages) and Ch. 1 (18 pages) downloaded concurrently (`MAX_ACTIVE=2`); queue rows showed independent progress and completed paths. Active Ch. 8 was cancelled from the Downloads screen; row removed and no CBZ left behind. Deleting a finished row removed its CBZ, sidecar and returned the empty state.
+- Main Library: `<library>/Manga` shows in the Library root with `1 Book`; the CBZ appears as `Chapter 9` with author, series `#9 – The Former Pastor’s Otherworldly Life`, 125 pages and a page-1 cover; tapping opens KOReader’s standard CBZ reader and renders page 1.
+- Offline Manga reader with the server URL pointed at an unreachable host and `push_read_state=false`: Manga Sources used the cached source list, the Downloads row opened the queue, and the downloaded chapter opened in strip mode (`Chapter 9`, `1 / 125`) with no network. Scroll offset 900 screenshot vs scaled CBZ page 1 MAE **0.33**; position `page=0 offset=900` and a pending push were saved locally. Paged mode also opened offline (1/125 → page 2/125, position `page=1 offset=0`), and hold → Delete removed the last CBZ + sidecar.
+- Multi-chapter offline: Downloads opened Ch. 1 (1/18) offline; HUD `Next` loaded Ch. 2 (1/13) from its CBZ with `Next` disabled at the end and `Prev` enabled.
+- Server read state remained `isRead=false`, `lastPageRead=0` for 5697/3667/3674/8153; only `lastReadAt` timestamps changed (fetch/download behavior, as in M4/M5).
+- Parent-kill recovery: killing the emulator at 10% of a 125-page download also killed the forked child (no orphan CBZ); the next launch marked the row “interrupted” and cleared temp/status files, after which Ch. 2 downloaded normally with `PR_SET_PDEATHSIG` armed.
+
 ## 7. Tab integration
 
 Defaults change (`config/defaults.lua`):
@@ -223,6 +239,8 @@ _M3 delivered:_ grouped rows (one per `chapterNumber`, primary = official → ne
 
 _M4 delivered:_ tap opens the reader at the in-progress version of the group (or the primary version from page 0); hold still toggles read/unread for all versions in one batch. No version picker yet.
 
+_M6 delivered:_ each row's meta line shows its download state (`↓`, `Queued`, `Starting…`, `NN%`, `Downloaded`, `Failed`) at the right; tapping that zone queues/retries the version the row would open, or opens Downloads when the row is active/done. The toolbar gains a third `Downloads` button; hold still toggles read/unread. Rows refresh live as the queue progresses.
+
 ### 8.5 Reader
 - **Paged RTL** (default): fit-width, vertical pan for tall pages, tap zones (left = next in RTL, right = previous, middle = HUD), HUD with chapter/page, chapter jump, brightness? no — keep it minimal.
 - **Long strip**: continuous vertical scroll with lazy slicing of tall images, page counter, resume at exact offset.
@@ -243,7 +261,9 @@ _M3 delivered:_ 3-column grid (2 rows when they fit, else 1) with cover + title 
 ### 8.7 Settings (Zen Settings › Manga)
 Server URL, auth mode + user/password (+ "Test connection"), language preference, NSFW visibility, default reading mode/direction, preload count, cover cache size, page cache size, downloads folder (M6), push read state on/off, "clear caches".
 
-_M5 delivered:_ global defaults for reading mode, direction, Fit mode and auto-advance; per-series overrides live in the HUD gear menu. Preload count, cache sizes/clear and downloads folder remain for M6/M7.
+_M5 delivered:_ global defaults for reading mode, direction, Fit mode and auto-advance; per-series overrides live in the HUD gear menu.
+
+_M6 delivered:_ `Downloads folder` (empty = `<library>/Manga`; shown when set) and `Clear page cache` (removes cached page extractions, never CBZs). Preload count, cover cache size and a page-cache size limit remain for M7 polish.
 
 ## 9. Data model (`manga.sqlite3`, under the settings dir)
 
@@ -287,7 +307,10 @@ CREATE TABLE manga_reader_settings (   -- per-series reader overrides (M5)
 );
 CREATE TABLE manga_downloads (         -- M6
   chapter_id TEXT PRIMARY KEY, library_id INTEGER,
-  state TEXT, percent INTEGER, path TEXT, bytes INTEGER, error TEXT, updated_at INTEGER
+  source_id TEXT, manga_id TEXT, series_title TEXT, chapter_title TEXT,
+  chapter_number REAL, scanlator TEXT, author TEXT, language TEXT,
+  state TEXT, percent INTEGER, path TEXT, bytes INTEGER, error TEXT,
+  page_count INTEGER, created_at INTEGER, updated_at INTEGER, finished_at INTEGER
 );
 CREATE TABLE manga_sources (           -- cache + last used + saved filters
   source_id TEXT PRIMARY KEY, name TEXT, lang TEXT, icon_url TEXT,
@@ -305,6 +328,8 @@ Suwayomi ids are server-instance ids: if the server DB is reset, ids change. Fav
 4. "Download" writes a **CBZ (stored, no compression)** into the manga library folder with a zip comment carrying `{source_id, manga_id, chapter_id}` — the pattern ZenOS already understands for Rakuyomi chapter files ([`rakuyomi.lua`](../../modules/filebrowser/patches/rakuyomi.lua)).
 5. Library then shows the CBZ as a normal book → existing progress, stats, and "recent" integration; reader can open it offline through the same custom viewer (with optional "open in KOReader").
 6. Eviction: temp pages LRU 200 MB cap; CBZ kept until user deletes; "clear cache" in settings.
+
+_M6 delivered:_ a chapter download runs in a forked child (up to two concurrent via `ffi/util.runInSubProcess`), writing JSON status files the parent polls every 0.4 s; the child arms Linux `PR_SET_PDEATHSIG` so parent exit/crash kills it, and the parent re-reads terminal status after reaping so a progress write cannot race the final `done`. Pages land in md5-keyed `cache/zen-manga-downloads/<hash>/` and are packed into a stored CBZ with `ComicInfo.xml` and the flat-origin zip comment, written `.part` then renamed into `<library>/Manga` (configurable in Manga settings). The `manga_downloads` row carries source/manga/chapter/series/author/page-count metadata so a failed or interrupted job can be retried after a restart; `preventStandby` is held while jobs are active/pending. Finished CBZs appear in the main Library (`<home>/Manga` by default) and open there in KOReader's standard CBZ reader. In the Manga tab, the reader prefers a finished CBZ row whose source/series matches, lazily extracts its entries through `cache/page_source.lua` into the page cache, and falls back to the server when no valid archive exists; downloaded chapters still support strip/paged modes, HUD next/prev among downloaded chapters, local positions and pending read-state pushes. Deleting a download removes the CBZ, its KOReader sidecar/metadata row and the queue row (error rows never delete a remembered path); per-entry extraction is bounded by the existing 12 MB download cap, a 32 MB archive-entry guard and the page cache. Known limits: the CBZ marker matches Rakuyomi's origin format (a Rakuyomi plugin install can cross-wire these books), `<home>/Manga` is nested under the Library root, a server/series mismatch on the same chapter id can leave the old CBZ as an untracked book, and the child-process path has not been run on real Kindle hardware yet.
 
 ## 11. Kindle Basic 2024 performance plan
 
@@ -341,7 +366,7 @@ All new strings through `_()` / `N_()`, then `translation_utils.py` to update `l
 
 Ship M1–M4 as a usable preview ("read online, favorite locally"); M5–M6 complete the parity story.
 
-_Delivered 2026-12-20:_ M1–M5 are complete on `manga-tab` (see §6.1–§6.4 and the delivery notes under §8). M6 (downloads → CBZ → library) is next.
+_Delivered 2026-12-20:_ M1–M6 are complete on `manga-tab` (see §6.1–§6.5 and the delivery notes under §8/§10). M7 (settings polish, DE translations, perf pass, docs, goldens) is next.
 
 ## 15. Risks & mitigations
 

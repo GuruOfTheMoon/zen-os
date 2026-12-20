@@ -262,6 +262,7 @@ describe("manga config migration", function()
         assert.are.same({
             mode = "paged", direction = "rtl", fit = "width", auto_advance = false,
         }, config.manga.reader)
+        assert.are.same({ directory = "" }, config.manga.downloads)
     end)
 end)
 
@@ -324,6 +325,7 @@ describe("manga settings", function()
             "modules/settings/sections/manga_settings",
             "modules/manga/api/client",
             "modules/manga/api/queries",
+            "modules/manga/cache/pages",
             "ui/widget/inputdialog",
             "ui/widget/infomessage",
             "ui/widget/confirmbox",
@@ -462,7 +464,7 @@ describe("manga settings", function()
 
     it("saves server URL and username through input dialogs", function()
         local items = Settings.build{ config = config, plugin = plugin }
-        assert.are.equal(12, #items)
+        assert.are.equal(14, #items)
 
         local url_item = find_by_text(items, "Server URL")
         assert.are.equal("Server URL: https://suwayomi.example.com", url_item.text_func())
@@ -601,6 +603,50 @@ describe("manga settings", function()
         auto_item.callback()
         assert.is_true(config.manga.reader.auto_advance)
         assert.are.equal(4, saves)
+    end)
+
+    it("saves the downloads folder and fills its default", function()
+        config.manga.downloads = nil
+        local items = Settings.build{ config = config, plugin = plugin }
+        assert.are.same({ directory = "" }, config.manga.downloads)
+
+        local item = find_by_text(items, "Downloads folder")
+        assert.is_truthy(item)
+        input_text = "  /mnt/us/Books  "
+        item.callback()
+        local dialog = shown[#shown]
+        assert.are.equal("Downloads folder", dialog.title)
+        assert.are.equal("", dialog.input)
+        dialog.buttons[1][2].callback()
+        assert.are.equal("/mnt/us/Books", config.manga.downloads.directory)
+        assert.are.equal("Downloads folder: /mnt/us/Books", item.text_func())
+        assert.are.equal(1, saves)
+    end)
+
+    it("clears the manga page cache from settings", function()
+        local cleared = 0
+        local removed = 42
+        ZenSpec.replace("modules/manga/cache/pages", {
+            clear_all = function()
+                cleared = cleared + 1
+                return removed
+            end,
+        })
+        local items = Settings.build{ config = config, plugin = plugin }
+        local item = find_by_text(items, "Clear page cache")
+        assert.is_truthy(item)
+        item.callback()
+        local confirm = shown[#shown]
+        assert.matches("Clear cached manga pages", confirm.text)
+        confirm.ok_callback()
+        assert.are.equal(1, cleared)
+        assert.are.equal("Page cache cleared.", shown[#shown].text)
+
+        removed = 0
+        item.callback()
+        shown[#shown].ok_callback()
+        assert.are.equal(2, cleared)
+        assert.are.equal("Page cache is already empty.", shown[#shown].text)
     end)
 
     it("shows the server version on a successful connection test", function()

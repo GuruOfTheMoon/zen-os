@@ -93,6 +93,9 @@ local defaults = {
             fit = "width",
             auto_advance = false,
         },
+        downloads = {
+            directory = "",
+        },
     },
     kindle = {
         hide_library_folder = false,

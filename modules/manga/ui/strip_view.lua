@@ -6,7 +6,6 @@ local Blitbuffer = require("ffi/blitbuffer")
 local Device = require("device")
 local RenderImage = require("ui/renderimage")
 
-local PageCache = require("modules/manga/cache/pages")
 local strip_model = require("modules/manga/ui/strip_model")
 local logger = require("common/zen_logger").new("manga_strip")
 
@@ -68,11 +67,10 @@ end
 function M.new(opts)
     opts = type(opts) == "table" and opts or {}
     local self = setmetatable({}, StripView)
-    self.client = opts.client
-    self.server = opts.server
     self.chapter = opts.chapter
-    self.pages = type(opts.pages) == "table" and opts.pages or {}
-    self.page_count = tonumber(opts.page_count) or #self.pages
+    self.page_source = opts.page_source
+    self.page_count = tonumber(opts.page_count)
+        or (self.page_source and self.page_source:count()) or 0
     self.width = math.max(1, tonumber(opts.width) or Screen:getWidth())
     self.height = math.max(1, tonumber(opts.height) or Screen:getHeight())
     self.page_data = {}
@@ -108,11 +106,10 @@ function StripView:load_page(index)
         self:_touch(cached)
         return cached
     end
-    local url = self.pages[index + 1]
-    if type(url) ~= "string" or url == "" then
-        return nil, malformed("missing page url")
+    if not self.page_source then
+        return nil, malformed("missing page source")
     end
-    local path, err = PageCache.get(self.client, self.server, self.chapter.id, url)
+    local path, err = self.page_source:get(index + 1)
     if not path then return nil, err end
     local ok_render, native = pcall(RenderImage.renderImageFile, RenderImage, path, false)
     if not ok_render or not native then

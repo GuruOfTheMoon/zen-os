@@ -368,6 +368,7 @@ function M.open(opts)
                 id = state.detail.id,
                 source_id = state.source_id,
                 title = state.detail.title,
+                author = state.detail.author,
             },
             source = state.source,
             chapters = state.chapters,

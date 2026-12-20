@@ -174,4 +174,21 @@ function M.clear(server)
     return removed
 end
 
+-- Deletes every cached chapter for every server. Returns bytes removed.
+function M.clear_all()
+    local directory = base_dir()
+    local removed = 0
+    for name in lfs.dir(directory) do
+        if name ~= "." and name ~= ".." then
+            local path = directory .. "/" .. name
+            if lfs.attributes(path, "mode") == "directory" then
+                local size = directory_stats(path)
+                remove_tree(path)
+                removed = removed + size
+            end
+        end
+    end
+    return removed
+end
+
 return M

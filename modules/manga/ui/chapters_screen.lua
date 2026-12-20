@@ -24,6 +24,7 @@ local queries = require("modules/manga/api/queries")
 local models = require("modules/manga/api/models")
 local Library = require("modules/manga/store/library")
 local Progress = require("modules/manga/store/progress")
+local DownloadsManager = require("modules/manga/downloads/manager")
 local sync = require("modules/manga/sync")
 local errors = require("modules/manga/ui/errors")
 local loading = require("modules/manga/ui/loading")
@@ -162,18 +163,47 @@ local function show(opts, initial_chapters)
         manga_id = manga_id,
         source_id = source_id,
         title = title,
+        author = trim(manga.author),
         chapters = apply_pending(initial_chapters),
         order = "newest",
         page = 1,
         layout = compute_layout(screen),
         library = library_row,
+        downloads = {},
         push_enabled = server.push_read_state ~= false,
         closed = false,
         updating = false,
     }
     state.groups = chapters_model.groups(state.chapters, state.order)
+    local ok_downloads, download_map = pcall(DownloadsManager.map)
+    if ok_downloads and type(download_map) == "table" then
+        state.downloads = download_map
+    end
 
-    local render, mark_group
+    local render, mark_group, open_downloads, handle_download
+
+    local function refresh_downloads()
+        local map = DownloadsManager.map()
+        if type(map) == "table" then state.downloads = map end
+    end
+
+    -- Chapter ids are per-server; ignore a stale row for the same numeric id
+    -- from a different server or series.
+    local function download_row_for(chapter_id)
+        local row = state.downloads[tostring(chapter_id)]
+        if type(row) ~= "table" then return nil end
+        if state.source_id and state.source_id ~= ""
+                and type(row.source_id) == "string" and row.source_id ~= ""
+                and row.source_id ~= state.source_id then
+            return nil
+        end
+        if state.manga_id and state.manga_id ~= ""
+                and type(row.manga_id) == "string" and row.manga_id ~= ""
+                and row.manga_id ~= state.manga_id then
+            return nil
+        end
+        return row
+    end
 
     local function refresh()
         if state.closed or state.updating then return end
@@ -228,6 +258,7 @@ local function show(opts, initial_chapters)
             chapter = target.chapter,
             on_close = function()
                 if state.closed then return end
+                refresh_downloads()
                 apply_pending(state.chapters)
                 state.groups = chapters_model.groups(state.chapters, state.order)
                 render()
@@ -235,6 +266,74 @@ local function show(opts, initial_chapters)
         }
         if not opened then
             UIManager:show(Notification:new{ text = _("Could not open the reader.") })
+        end
+    end
+
+    open_downloads = function()
+        local ok, downloads_screen = pcall(require, "modules/manga/ui/downloads_screen")
+        if not (ok and type(downloads_screen) == "table"
+                and type(downloads_screen.open) == "function") then
+            UIManager:show(Notification:new{ text = _("Could not open Downloads.") })
+            return
+        end
+        downloads_screen.open(state.server, {
+            on_close = function()
+                if state.closed then return end
+                refresh_downloads()
+                render()
+            end,
+        })
+    end
+
+    handle_download = function(group)
+        if state.closed or not group then return end
+        local target = reader_model.group_target(group)
+        local chapter = target and target.chapter
+        if not chapter then return end
+        local row = download_row_for(chapter.id)
+        if row and (row.state == "done" or row.state == "queued"
+                or row.state == "downloading") then
+            open_downloads()
+            return
+        end
+        if row and row.state == "error" then
+            local retried, retry_err = DownloadsManager.retry(chapter.id, state.server)
+            if retried then
+                UIManager:show(Notification:new{ text = _("Retrying download…") })
+            else
+                UIManager:show(Notification:new{
+                    text = tostring(retry_err or _("Could not start the download.")),
+                })
+            end
+            return
+        end
+        local result, result_err = DownloadsManager.enqueue{
+            server = state.server,
+            manga = {
+                id = state.manga_id,
+                source_id = state.source_id,
+                title = state.title,
+                author = state.author,
+            },
+            chapter = chapter,
+            library_id = state.library and state.library.id or nil,
+        }
+        if not result then
+            UIManager:show(Notification:new{
+                text = tostring(result_err or _("Could not start the download.")),
+            })
+            return
+        end
+        if result.state == "downloading" then
+            UIManager:show(Notification:new{ text = _("Download started") })
+        elseif result.state == "done" then
+            UIManager:show(Notification:new{ text = _("Already downloaded") })
+        elseif result.state == "error" then
+            UIManager:show(Notification:new{
+                text = result.error or _("Could not start the download."),
+            })
+        else
+            UIManager:show(Notification:new{ text = _("Download queued") })
         end
     end
 
@@ -295,7 +394,7 @@ local function show(opts, initial_chapters)
         state.page = math.max(1, math.min(state.page, total_pages))
 
         local content_w = layout.width - layout.pad * 2
-        local button_w = math.floor((content_w - layout.gap) / 2)
+        local button_w = math.floor((content_w - layout.gap * 2) / 3)
         -- Button height is the label reference; subtract its padding and border
         -- so the rendered button fits the reserved toolbar height.
         local toolbar_pad = Screen:scaleBySize(8)
@@ -314,12 +413,17 @@ local function show(opts, initial_chapters)
             button_w, toolbar_h)
         local refresh_button = toolbar_button(screen, icons.refresh .. "  " .. _("Refresh"),
             function() refresh() end, button_w, toolbar_h)
+        local downloads_button = toolbar_button(screen,
+            icons.download .. "  " .. _("Downloads"),
+            function() open_downloads() end, button_w, toolbar_h)
         local toolbar = CenterContainer:new{
             dimen = Geom:new{ w = layout.width, h = layout.toolbar_h },
             HorizontalGroup:new{
                 sort_button,
                 HorizontalSpan:new{ width = layout.gap },
                 refresh_button,
+                HorizontalSpan:new{ width = layout.gap },
+                downloads_button,
             },
         }
 
@@ -355,6 +459,8 @@ local function show(opts, initial_chapters)
         local rows = {}
         for index = first, last do
             local group = groups[index]
+            local target = reader_model.group_target(group)
+            local download_row = target and download_row_for(target.chapter.id) or nil
             rows[#rows + 1] = ChapterRow:new{
                 width = layout.width,
                 height = layout.row_h,
@@ -362,12 +468,14 @@ local function show(opts, initial_chapters)
                 meta = group.meta,
                 marker = group.marker,
                 read = group.read,
+                download = download_row,
                 group = group,
                 on_tap = function(selected) open_reader(selected) end,
                 on_hold = function(selected)
                     if state.closed or state.updating then return end
                     mark_group(selected, not selected.read)
                 end,
+                on_download = function(selected) handle_download(selected) end,
             }
             if index < last then
                 rows[#rows + 1] = VerticalSpan:new{ width = layout.gap }
@@ -443,6 +551,10 @@ local function show(opts, initial_chapters)
 
     local function cleanup()
         state.closed = true
+        if state.unsubscribe then
+            state.unsubscribe()
+            state.unsubscribe = nil
+        end
         if active_screen == screen then active_screen = nil end
     end
     screen.close_callback = function()
@@ -456,6 +568,19 @@ local function show(opts, initial_chapters)
         return Menu.onCloseWidget(self, ...)
     end
 
+    state.unsubscribe = DownloadsManager.subscribe(function()
+        if state.closed then return end
+        refresh_downloads()
+        local stack = UIManager._window_stack
+        if type(stack) == "table" then
+            for index = #stack, 1, -1 do
+                local widget = stack[index] and stack[index].widget
+                if widget == screen then break end
+                if widget and widget.covers_fullscreen then return end
+            end
+        end
+        render()
+    end)
     active_screen = screen
     UIManager:show(screen)
     render()

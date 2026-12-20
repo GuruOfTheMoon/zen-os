@@ -36,6 +36,8 @@ function M.message(err)
         return _("The manga server returned an unexpected response.")
     elseif kind == "unsupported" then
         return _("This image format is not supported by KOReader.")
+    elseif kind == "storage" then
+        return _("Could not save the download to the library folder.")
     end
     return _("Could not reach the manga server.")
 end

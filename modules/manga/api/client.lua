@@ -609,6 +609,13 @@ function Client:graphql(query, variables)
     return decoded.data
 end
 
+-- True when a connection is likely available; lets offline reading skip a
+-- blocking progress flush on close. Callers should treat errors as online and
+-- let the transport report the real failure.
+function Client:isOnline()
+    return is_online()
+end
+
 function Client:download(path, destination)
     if self.base_url == nil then return nil, failure("invalid_url") end
     path = validate_download_path(path)

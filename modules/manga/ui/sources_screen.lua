@@ -80,6 +80,14 @@ function M.open(server)
             _manga_source = source,
         }
     end
+    -- A list row keeps the existing Favorites/Refresh footer intact while
+    -- making the download queue reachable offline.
+    table.insert(items, 1, {
+        text = _("Downloads"),
+        secondary_text = _("Downloaded chapters and queue"),
+        keep_open = true,
+        _manga_action = "downloads",
+    })
 
     local settings_icon = plugin_root
         and utils.resolveLocalIcon(plugin_root .. "/icons/", "settings_cog") or nil
@@ -117,6 +125,14 @@ function M.open(server)
                 local ok_library, library = pcall(require, "modules/manga/ui/library_screen")
                 if ok_library and type(library) == "table" and type(library.open) == "function" then
                     library.open(server)
+                end
+                return
+            end
+            if item._manga_action == "downloads" then
+                local ok_downloads, downloads = pcall(require, "modules/manga/ui/downloads_screen")
+                if ok_downloads and type(downloads) == "table"
+                        and type(downloads.open) == "function" then
+                    downloads.open(server)
                 end
                 return
             end

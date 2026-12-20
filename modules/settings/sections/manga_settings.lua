@@ -73,12 +73,21 @@ local function ensure_reader(config)
     return reader
 end
 
+local function ensure_downloads(config)
+    if type(config.manga) ~= "table" then config.manga = {} end
+    if type(config.manga.downloads) ~= "table" then config.manga.downloads = {} end
+    local downloads = config.manga.downloads
+    if type(downloads.directory) ~= "string" then downloads.directory = "" end
+    return downloads
+end
+
 function M.build(ctx)
     ctx = ctx or {}
     local config = type(ctx.config) == "table" and ctx.config or {}
     local plugin = ctx.plugin
     local server = ensure_server(config)
     local reader = ensure_reader(config)
+    local downloads = ensure_downloads(config)
 
     local function save(touchmenu_instance)
         if plugin then plugin:saveConfig() end
@@ -421,6 +430,49 @@ function M.build(ctx)
             callback = function(touchmenu_instance)
                 reader.auto_advance = not reader.auto_advance
                 save(touchmenu_instance)
+            end,
+        },
+        {
+            text_func = function()
+                local configured = trim(downloads.directory)
+                local shown = configured ~= "" and configured
+                    or (_("Library folder") .. "/Manga")
+                return _("Downloads folder") .. ": "
+                    .. shown
+            end,
+            keep_menu_open = true,
+            callback = function(touchmenu_instance)
+                edit_text({
+                    title = _("Downloads folder"),
+                    description = _("Folder for downloaded CBZ files. Leave empty to use <library>/Manga."),
+                    value = downloads.directory or "",
+                    hint = _("Default: <library>/Manga"),
+                    on_save = function(text)
+                        downloads.directory = trim(text)
+                    end,
+                }, touchmenu_instance)
+            end,
+        },
+        {
+            text = _("Clear page cache"),
+            keep_menu_open = true,
+            callback = function()
+                local ConfirmBox = require("ui/widget/confirmbox")
+                UIManager:show(ConfirmBox:new{
+                    text = _("Clear cached manga pages? Downloaded CBZ files are not affected."),
+                    ok_text = _("Clear"),
+                    ok_callback = function()
+                        local ok, pages = pcall(require, "modules/manga/cache/pages")
+                        local removed = 0
+                        if ok and type(pages) == "table" and type(pages.clear_all) == "function" then
+                            removed = pages.clear_all() or 0
+                        end
+                        UIManager:show(require("ui/widget/infomessage"):new{
+                            text = removed > 0 and _("Page cache cleared.")
+                                or _("Page cache is already empty."),
+                        })
+                    end,
+                })
             end,
         },
         {
